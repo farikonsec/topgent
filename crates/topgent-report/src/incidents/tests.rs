@@ -136,6 +136,7 @@ fn run(
         &|_| Vec::new(),
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     )
 }
 
@@ -232,6 +233,7 @@ fn an_encryption_tool_in_the_run_is_named_without_claiming_the_bytes_were_read()
         &tools,
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     );
     let incident = &out["rows"][0];
     let headline = incident["headline"].as_str().unwrap();
@@ -324,6 +326,7 @@ fn flow_of(pid: u32, root: RootTotals, mut extra: ProcessTotals) -> Value {
         &|_| Vec::new(),
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     )["flows"][0]
         .clone()
 }
@@ -344,6 +347,7 @@ fn incidents_of(extra: ProcessTotals) -> Vec<Value> {
         &|_| Vec::new(),
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     )["rows"]
         .as_array()
         .unwrap()
@@ -568,6 +572,7 @@ fn small_repo(destinations: Vec<DestTotals>) -> Value {
         &|_| Vec::new(),
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     )
 }
 
@@ -607,6 +612,7 @@ fn a_small_workspace_uploaded_in_a_burst_is_caught_wherever_it_goes() {
         &|_| Vec::new(),
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     );
     let row = &out["rows"][0];
     assert!(
@@ -661,6 +667,7 @@ fn ordinary_model_traffic_to_its_own_service_is_not_a_burst() {
         &|_| Vec::new(),
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     );
     assert!(tiny["rows"].as_array().unwrap().is_empty(), "{tiny}");
 }
@@ -770,6 +777,7 @@ fn two_hundred_runs_are_two_hundred_incidents_and_none_shrinks() {
         &no_tools,
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     );
     assert_eq!(first["rows"].as_array().unwrap().len(), 200);
     // The collector restarts: no live totals. Nothing is lost.
@@ -783,6 +791,7 @@ fn two_hundred_runs_are_two_hundred_incidents_and_none_shrinks() {
         &no_tools,
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     );
     assert_eq!(second["rows"].as_array().unwrap().len(), 200);
     let ids: BTreeSet<_> = second["rows"]
@@ -818,6 +827,7 @@ fn glm(destinations: Vec<DestTotals>) -> Value {
         &|_| Vec::new(),
         &crate::honeytoken::Manifest::default(),
         "boot",
+        &super::tuning::Tuning::shipped(),
     )
 }
 
@@ -938,6 +948,7 @@ fn a_planted_decoy_read_is_one_honeytoken_card_and_not_a_secret_card() {
         &|_| Vec::new(),
         &honeytokens,
         "boot",
+        &super::tuning::Tuning::shipped(),
     );
     let rows = out["rows"].as_array().unwrap();
     let card = kind_of(rows, "honeytoken_accessed").expect("a honeytoken card");

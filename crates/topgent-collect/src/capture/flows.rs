@@ -80,6 +80,27 @@ pub struct Missed {
     pub unattributed: u64,
     /// Flows refused because the map was full.
     pub overflowed: u64,
+    /// DNS questions refused because the interval's list was full.
+    pub queries_dropped: u64,
+}
+
+/// Most DNS questions kept between two sweeps.
+pub const MAX_QUERIES: usize = 2048;
+
+/// One DNS question seen leaving this host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Query {
+    /// The process holding the query's local port when it was looked up, or
+    /// `None` when no process held it by then.
+    pub pid: Option<u32>,
+    /// The resolver it was sent to.
+    pub resolver: IpAddr,
+    /// The name asked about.
+    pub name: String,
+    /// The record type asked for.
+    pub qtype: u16,
+    /// When it was seen.
+    pub at: UnixMillis,
 }
 
 /// How many distinct ports on one host make a scan.
@@ -136,6 +157,7 @@ pub struct Flows {
     /// Scans handed over already decided, by a helper that did the counting.
     carried: BTreeMap<IpAddr, Scan>,
     missed: Missed,
+    queries: Vec<Query>,
 }
 
 /// One sweep's worth of capture, taken away from the accumulator.
@@ -147,6 +169,8 @@ pub struct Drained {
     pub missed: Missed,
     /// Hosts probed across enough ports to call it a scan.
     pub scans: Vec<Scan>,
+    /// DNS questions seen leaving, in arrival order.
+    pub queries: Vec<Query>,
 }
 
 impl Flows {
@@ -217,6 +241,15 @@ impl Flows {
         );
     }
 
+    /// Keeps one DNS question, or counts it as dropped when the list is full.
+    pub fn query(&mut self, query: Query) {
+        if self.queries.len() >= MAX_QUERIES {
+            self.missed.queries_dropped = self.missed.queries_dropped.saturating_add(1);
+        } else {
+            self.queries.push(query);
+        }
+    }
+
     /// How many distinct flows are held.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -265,6 +298,13 @@ impl Flows {
             .missed
             .overflowed
             .saturating_add(other.missed.overflowed);
+        self.missed.queries_dropped = self
+            .missed
+            .queries_dropped
+            .saturating_add(other.missed.queries_dropped);
+        for query in other.queries {
+            self.query(query);
+        }
         for scan in other.scans {
             let entry = self.carried.entry(scan.peer).or_insert_with(|| Scan {
                 peer: scan.peer,
@@ -304,6 +344,7 @@ impl Flows {
             flows,
             missed,
             scans,
+            queries: std::mem::take(&mut self.queries),
         }
     }
 }

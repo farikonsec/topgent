@@ -13,7 +13,9 @@ name: Security
 # wait for somebody to happen to commit.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: "0 7 * * 1"
 
@@ -46,8 +48,10 @@ jobs:
       - name: SARIF
         if: always()
         run: gitleaks detect --no-banner --redact --report-format sarif --report-path gitleaks.sarif --exit-code 0
+      # Code scanning needs GitHub Advanced Security on a private repository;
+      # the scan step above still fails the job on a finding.
       - uses: github/codeql-action/upload-sarif@v4
-        if: always()
+        if: always() && !github.event.repository.private
         with:
           sarif_file: gitleaks.sarif
           category: gitleaks
@@ -62,8 +66,10 @@ jobs:
       - name: SARIF
         if: always()
         run: osv-scanner scan source --config=osv-scanner.toml --format sarif --output osv.sarif . || true
+      # Code scanning needs GitHub Advanced Security on a private repository;
+      # the scan step above still fails the job on a finding.
       - uses: github/codeql-action/upload-sarif@v4
-        if: always()
+        if: always() && !github.event.repository.private
         with:
           sarif_file: osv.sarif
           category: osv-scanner
@@ -104,8 +110,10 @@ jobs:
           with open("semgrep.sarif", "w", encoding="utf-8") as handle:
               json.dump(report, handle)
           PY
+      # Code scanning needs GitHub Advanced Security on a private repository;
+      # the scan step above still fails the job on a finding.
       - uses: github/codeql-action/upload-sarif@v4
-        if: always()
+        if: always() && !github.event.repository.private
         with:
           sarif_file: semgrep.sarif
           category: semgrep

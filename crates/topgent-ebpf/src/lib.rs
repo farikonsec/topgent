@@ -18,7 +18,8 @@
 use std::fmt;
 
 pub use topgent_ebpf_common::{
-    ArgvRecord, CwdRecord, Kind, Namespace, ProcessEvent, SocketKind, SyscallRecord, text,
+    ArgvRecord, CwdRecord, Kind, Namespace, ProcessEvent, SocketKind, SyscallRecord, TamperHook,
+    TamperRecord, text,
 };
 
 #[cfg(any(all(target_os = "linux", feature = "probe"), test))]
@@ -26,6 +27,8 @@ mod btf;
 #[cfg(any(all(target_os = "linux", feature = "probe"), test))]
 mod format;
 
+#[cfg(all(target_os = "linux", feature = "probe"))]
+mod kernel_guard;
 #[cfg(all(target_os = "linux", feature = "probe"))]
 mod linux;
 #[cfg(all(target_os = "linux", feature = "probe"))]
@@ -36,7 +39,11 @@ mod absent;
 #[cfg(not(all(target_os = "linux", feature = "probe")))]
 use absent as imp;
 
+#[cfg(not(all(target_os = "linux", feature = "probe")))]
+pub use absent::{KernelGuard, lsm_ready};
 pub use imp::Probe;
+#[cfg(all(target_os = "linux", feature = "probe"))]
+pub use kernel_guard::{KernelGuard, lsm_ready};
 
 /// Loads and attaches the probe.
 ///

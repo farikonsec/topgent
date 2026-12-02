@@ -135,6 +135,8 @@ pub enum Line {
     Health(HelperHealth),
     /// A syscall a behaviour rule may read.
     Syscall(Box<SensorCall>),
+    /// A kernel integrity reading (`crate::integrity`).
+    Integrity(Box<crate::integrity::Snapshot>),
 }
 
 fn text(value: &Value, name: &str) -> Option<String> {
@@ -395,6 +397,9 @@ pub fn parse_line(line: &str) -> Option<Line> {
             }));
         }
         "sys" => return syscall(&value, at).map(|call| Line::Syscall(Box::new(call))),
+        "integrity" => {
+            return crate::integrity::from_line(&value).map(|s| Line::Integrity(Box::new(s)));
+        }
         "fork" => LifecycleKind::Fork {
             parent: pid(&value, "ppid")?,
         },

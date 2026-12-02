@@ -9,6 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+topgent-guard = { path = "../topgent-guard" }
 etherparse = { version = "0.21", default-features = false, features = ["std"] }
 topgent-facts = { path = "../topgent-facts" }
 topgent-policy = { path = "../topgent-policy" }

@@ -120,3 +120,53 @@ pub(crate) fn load() -> Result<Probe, Unavailable> {
         Unavailable::NotLinux
     })
 }
+
+/// Whether BPF-LSM is active. Never in this build.
+///
+/// # Errors
+///
+/// Always: not Linux, or built without the probe.
+pub fn lsm_ready() -> Result<(), Unavailable> {
+    Err(if cfg!(target_os = "linux") {
+        Unavailable::NotBuilt
+    } else {
+        Unavailable::NotLinux
+    })
+}
+
+/// The kernel guard. Never exists in this build.
+#[derive(Debug)]
+pub struct KernelGuard {
+    never: Infallible,
+}
+
+impl KernelGuard {
+    /// Never starts in this build.
+    ///
+    /// # Errors
+    ///
+    /// Always: not Linux, or built without the probe.
+    pub fn start(_enforce: bool) -> Result<Self, Unavailable> {
+        Err(lsm_ready().err().unwrap_or(Unavailable::NotBuilt))
+    }
+
+    /// Never runs in this build.
+    ///
+    /// # Errors
+    ///
+    /// Never returns; the signature matches the Linux build.
+    pub fn set_agents(&mut self, _agents: &[u32]) -> Result<(), Unavailable> {
+        match self.never {}
+    }
+
+    /// Never runs in this build.
+    pub fn drain(&mut self, _into: &mut Vec<topgent_ebpf_common::TamperRecord>) -> usize {
+        match self.never {}
+    }
+
+    /// Never runs in this build.
+    #[must_use]
+    pub const fn malformed(&self) -> u64 {
+        match self.never {}
+    }
+}

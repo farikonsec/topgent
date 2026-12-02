@@ -28,7 +28,7 @@ use crate::incidents::card::Words;
 
 pub use manifest::{Manifest, list_honeytokens, plant_honeytokens, remove_honeytokens};
 
-const DATA: &str = include_str!("../../data/honeytokens.json");
+pub(crate) const DATA: &str = include_str!("../../data/honeytokens.json");
 
 /// One decoy to plant.
 #[derive(Debug)]

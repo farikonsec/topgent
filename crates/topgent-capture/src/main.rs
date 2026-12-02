@@ -30,8 +30,9 @@
 //!
 //! # What it will not do
 //!
-//! It reads headers and never a payload: the buffer is short enough that the
-//! rest of each frame is discarded by the kernel. It takes no arguments that
+//! It reads headers, and from a payload only the question of an outgoing DNS
+//! query (see `topgent_collect::capture::dns`): the buffer is short enough
+//! that the rest of each frame is discarded by the kernel. It takes no arguments that
 //! change what it captures, because a privileged program that can be pointed
 //! at something is a privileged program somebody will point somewhere else.
 //!

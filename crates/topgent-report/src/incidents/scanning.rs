@@ -17,11 +17,11 @@ use super::card::{self, Words};
 use super::format::{count, plural};
 use super::{Merged, Run};
 
-const DATA: &str = include_str!("../../data/network-scanning.json");
+pub(super) const DATA: &str = include_str!("../../data/network-scanning.json");
 
 /// The rule's numbers and words.
-#[derive(Debug)]
-pub(super) struct Scanning {
+#[derive(Debug, Clone)]
+pub(crate) struct Scanning {
     pub rule: String,
     /// Probes must start within this long of each other to be one scan.
     pub window_ms: u64,

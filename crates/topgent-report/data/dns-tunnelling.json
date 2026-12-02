@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "rule": "DNS Tunnelling Pattern",
+  "summary": "An agent asked for many different names under one domain within a minute, or for a name with a long encoded-looking label: the shape of data carried out inside DNS queries.",
+  "thresholds": {
+    "window_ms": 60000,
+    "unique_names_per_zone": 20,
+    "encoded_label_length": 40
+  },
+  "thresholds_explained": {
+    "window_ms": "How close together the queries under one domain must be to count together (1 minute).",
+    "unique_names_per_zone": "Different names asked for under one domain within the window that fire on their own (20). Ordinary software asks for a handful of names per domain; a tunnel asks for a new one with every chunk of data.",
+    "encoded_label_length": "Length of a single label, made only of letters and digits with several digits, that fires on its own (40). Hex and base32 chunks look like this; ordinary hostnames rarely do."
+  },
+  "thresholds_bounds": {
+    "window_ms": [10000, 600000],
+    "unique_names_per_zone": [5, 500],
+    "encoded_label_length": [24, 63]
+  },
+  "thresholds_bounds_explained": "The range an operator may move each threshold to on this host, from Settings > Detection rules. Outside it the rule would stop meaning what its card says, and a value written to the settings file by another program is clamped into it."
+}

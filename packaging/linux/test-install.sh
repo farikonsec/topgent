@@ -14,7 +14,7 @@ printf 'keep config\n' > "$prefix/config/topgent/sentinel"
 make_bundle() {
   dir=$1 version=$2
   printf '%s\n' "$version" > "$dir/VERSION"
-  for name in topgent topgent-ui topgent-capture topgent-sensor; do
+  for name in topgent topgent-ui topgent-capture topgent-sensor topgent-guard; do
     cat > "$dir/$name" <<EOF
 #!/usr/bin/env sh
 echo '$name $version'
@@ -32,6 +32,7 @@ make_bundle "$scratch/v2" 2.0.0-test
 test "$("$prefix/bin/topgent")" = "topgent 1.0.0-test"
 test "$(stat -c %a "$prefix/lib/topgent/1.0.0-test/topgent-capture")" = 750
 test "$(stat -c %a "$prefix/lib/topgent/1.0.0-test/topgent-sensor")" = 750
+test "$(stat -c %a "$prefix/lib/topgent/1.0.0-test/topgent-guard")" = 750
 
 "$scratch/v2/install.sh" --prefix "$prefix" >/dev/null
 test "$("$prefix/bin/topgent")" = "topgent 2.0.0-test"

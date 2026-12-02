@@ -134,7 +134,7 @@ pub(crate) fn run(mut probe: Probe) -> ExitCode {
         let lost = lost
             .saturating_add(probe.malformed())
             .saturating_add(unknown);
-        if !out.health(lost, 0) || !out.flush() {
+        if !out.integrity() || !out.health(lost, 0) || !out.flush() {
             return ExitCode::SUCCESS;
         }
         thread::sleep(POLL);

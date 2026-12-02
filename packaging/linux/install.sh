@@ -36,7 +36,7 @@ ui_source=$here/topgent-ui
 [ -f "$ui_source" ] || ui_source=$here/Topgent
 
 if [ -d "$destination" ]; then
-  for name in topgent topgent-capture topgent-sensor; do
+  for name in topgent topgent-capture topgent-sensor topgent-guard; do
     if [ -f "$here/$name" ]; then
       if [ ! -f "$destination/$name" ] || ! cmp -s -- "$here/$name" "$destination/$name"; then
         echo "$destination already contains a different $name; use a distinct version" >&2
@@ -61,7 +61,7 @@ else
     install -m 0755 -- "$ui_source" "$stage/topgent-ui"
     installed=1
   fi
-  for name in topgent-capture topgent-sensor; do
+  for name in topgent-capture topgent-sensor topgent-guard; do
     if [ -f "$here/$name" ]; then
       install -m 0750 -- "$here/$name" "$stage/$name"
     fi

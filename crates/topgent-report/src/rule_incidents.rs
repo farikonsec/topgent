@@ -37,6 +37,13 @@ pub(crate) struct Kind {
     actions: Vec<String>,
 }
 
+impl Kind {
+    /// The first reason the card gives, as a one-line description.
+    pub(crate) fn summary(&self) -> &str {
+        self.why.first().map_or("", String::as_str)
+    }
+}
+
 #[derive(Debug)]
 struct Catalogue {
     kinds: Vec<Kind>,
@@ -106,11 +113,11 @@ pub(crate) fn kinds_json(catalogue: &Value) -> Value {
         .collect::<Vec<_>>())
 }
 
-fn kinds() -> &'static [Kind] {
+pub(crate) fn kinds() -> &'static [Kind] {
     &catalogue().kinds
 }
 
-fn kind_of(rule: &str) -> Option<&'static Kind> {
+pub(crate) fn kind_of(rule: &str) -> Option<&'static Kind> {
     catalogue()
         .kinds
         .iter()
@@ -144,6 +151,10 @@ pub(crate) fn derive(
         let Some(kind) = kind_of(text(row, "rule")) else {
             continue;
         };
+        // A match the operator allowed stays a finding and raises no card.
+        if row.get("allowed_by").is_some_and(|a| !a.is_null()) {
+            continue;
+        }
         groups
             .entry((kind.id.clone(), pid, started))
             .or_default()
@@ -167,14 +178,44 @@ pub(crate) fn derive(
     out
 }
 
+/// The card's one sentence: what was done, or that it was refused before it
+/// could be.
+fn headline(
+    kind: &Kind,
+    agent: &str,
+    target: &str,
+    what: &str,
+    more: &str,
+    blocked: usize,
+    total: usize,
+) -> String {
+    if blocked > 0 && blocked == total {
+        let attempt = if kind.id == crate::rules::KERNEL {
+            "tried to load"
+        } else {
+            "tried to start"
+        };
+        format!("{agent} {attempt} {target}; Topgent refused it before it ran{more}")
+    } else if blocked > 0 {
+        format!(
+            "{agent} {}{what}{more}; {blocked} later attempts were refused",
+            kind.verb
+        )
+    } else {
+        format!("{agent} {}{what}{more}", kind.verb)
+    }
+}
+
 fn card(kind: &Kind, pid: u32, started: u64, rows: &[&Value], family: Option<&str>) -> Value {
     let first = rows.first().copied().unwrap_or(&Value::Null);
+    // The process name the findings carry, else the recognised product.
     let agent = rows
         .iter()
         .map(|r| text(r, "agent_name"))
         .find(|n| !n.is_empty())
-        .unwrap_or("an agent")
-        .to_owned();
+        .map(str::to_owned)
+        .or_else(|| family.map(crate::tool_incidents::product_name))
+        .unwrap_or_else(|| "an agent".to_owned());
     let first_at = rows
         .iter()
         .filter_map(|r| number(r, "at"))
@@ -204,7 +245,11 @@ fn card(kind: &Kind, pid: u32, started: u64, rows: &[&Value], family: Option<&st
     } else {
         String::new()
     };
-    let headline = format!("{agent} {}{what}{more}", kind.verb);
+    let blocked = rows
+        .iter()
+        .filter(|r| r.get("blocked").and_then(Value::as_bool) == Some(true))
+        .count();
+    let headline = headline(kind, &agent, target, &what, &more, blocked, rows.len());
     let evidence: Vec<Value> = rows
         .iter()
         .take(MAX_EVIDENCE)
@@ -245,6 +290,7 @@ fn card(kind: &Kind, pid: u32, started: u64, rows: &[&Value], family: Option<&st
             "duration": crate::incidents::duration(last_at.saturating_sub(first_at)),
         },
         "evidence": {"findings": evidence},
+        "blocked": blocked,
         "first_at": first_at,
         "last_at": last_at,
         "first_seen": first_at,
@@ -287,7 +333,10 @@ mod tests {
             assert!(matches!(kind.severity.as_str(), "critical" | "high"));
             for rule in &kind.rules {
                 assert!(
-                    names.contains(rule),
+                    names.contains(rule)
+                        || crate::behaviour::temporal::NAMES.contains(&rule.as_str())
+                        || rule == crate::behaviour::dns::RULE
+                        || crate::rules::KERNEL_RULES.contains(&rule.as_str()),
                     "{} names unknown rule {rule:?}",
                     kind.id
                 );
@@ -340,5 +389,33 @@ mod tests {
         assert!(out.iter().any(|c| c["kind"] == "privilege_escalation"));
         let other = out.iter().find(|c| c["agent"]["pid"] == 200).unwrap();
         assert_eq!(other["agent"]["recognised"], false);
+    }
+
+    #[test]
+    fn an_allowed_match_raises_no_card() {
+        let rule = super::kinds()
+            .iter()
+            .find(|k| k.id == "exfil_webhook")
+            .and_then(|k| k.rules.first())
+            .cloned()
+            .unwrap_or_default();
+        let row = |allowed: serde_json::Value| {
+            serde_json::json!({
+                "rule": rule, "agent_pid": 7, "agent_started_at": 1, "at": 5,
+                "actor_pid": 8, "actor_name": "curl", "target": "curl",
+                "allowed_by": allowed,
+            })
+        };
+        assert_eq!(
+            super::derive(&[row(serde_json::Value::Null)], &|_, _| None).len(),
+            1
+        );
+        assert!(
+            super::derive(
+                &[row(serde_json::json!("hooks.slack.com/services/T0ACME"))],
+                &|_, _| None
+            )
+            .is_empty()
+        );
     }
 }

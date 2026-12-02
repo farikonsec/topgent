@@ -11,9 +11,11 @@ use serde::Deserialize;
 mod behaviour;
 mod flows;
 mod incidents;
+mod rules;
 pub use behaviour::{Behaviour, Catalogue, Finding, RuleState};
 pub use flows::{AgentFlow, FlowDestination, FlowFolder};
 pub use incidents::{Incident, IncidentCoverage, IncidentKind};
+pub use rules::{DetectionRule, DetectionRules, RuleThreshold};
 
 /// Read a value that the report may send as `null`.
 ///
@@ -97,6 +99,13 @@ pub struct Report {
     /// The named incidents this build can raise, with the rules behind each.
     #[serde(deserialize_with = "nullable")]
     pub incident_kinds: Vec<IncidentKind>,
+    /// Every incident rule, its state on this host and its thresholds.
+    #[serde(deserialize_with = "nullable")]
+    pub detection_rules: DetectionRules,
+    /// Incidents of switched-off rules, moved out of `incidents` on read so
+    /// no count, badge or notification includes them.
+    #[serde(skip)]
+    pub muted_incidents: Vec<Incident>,
     /// Every AI asset discovered.
     pub assets: Vec<Asset>,
     /// Bounded causal history.
@@ -109,6 +118,87 @@ pub struct Report {
     pub tools: Vec<Tool>,
     /// Whether the rules in force are the configured ones.
     pub policy_health: PolicyHealth,
+}
+
+impl Report {
+    /// Parse a report and move muted incidents out of `incidents`.
+    ///
+    /// # Errors
+    ///
+    /// A report this build cannot read.
+    pub fn read(value: serde_json::Value) -> Result<Self, serde_json::Error> {
+        let mut report: Self = serde_json::from_value(value)?;
+        let (muted, open) = std::mem::take(&mut report.incidents)
+            .into_iter()
+            .partition(|i| i.muted);
+        report.incidents = open;
+        report.muted_incidents = muted;
+        Ok(report)
+    }
+}
+
+/// Switch one incident rule on or off on this host.
+pub async fn set_detection_rule(id: String, enabled: bool) -> String {
+    let done = if enabled {
+        "rule switched on"
+    } else {
+        "rule switched off; its incidents are muted"
+    };
+    through(
+        move || topgent_report::set_detection_rule(&id, enabled),
+        done,
+    )
+    .await
+}
+
+/// Move one threshold of one rule. `None` returns it to the default.
+pub async fn set_detection_threshold(id: String, name: String, value: Option<u64>) -> String {
+    through(
+        move || topgent_report::set_detection_threshold(&id, &name, value),
+        "threshold saved",
+    )
+    .await
+}
+
+/// Add an allow entry to a rule.
+pub async fn add_detection_allow(id: String, entry: String) -> String {
+    through(
+        move || topgent_report::add_detection_allow(&id, &entry),
+        "allow entry added",
+    )
+    .await
+}
+
+/// Remove an allow entry from a rule.
+pub async fn remove_detection_allow(id: String, entry: String) -> String {
+    through(
+        move || topgent_report::remove_detection_allow(&id, &entry),
+        "allow entry removed",
+    )
+    .await
+}
+
+/// Set whether a rule refuses its programs before they run.
+pub async fn set_detection_block(id: String, block: bool) -> String {
+    let done = if block {
+        "the rule now refuses its programs when an agent starts them"
+    } else {
+        "the rule no longer refuses its programs"
+    };
+    through(
+        move || topgent_report::set_detection_block(&id, block),
+        done,
+    )
+    .await
+}
+
+/// Return one rule to its shipped defaults.
+pub async fn reset_detection_rule(id: String) -> String {
+    through(
+        move || topgent_report::reset_detection_rule(&id),
+        "rule reset to defaults",
+    )
+    .await
 }
 
 /// Installed executable and helper layout.
@@ -610,7 +700,7 @@ pub async fn sweep() -> Result<Report, String> {
     let value = tokio::task::spawn_blocking(topgent_report::scan)
         .await
         .map_err(|_| "the sweep thread failed".to_owned())?;
-    serde_json::from_value(value).map_err(|e| format!("the report could not be read: {e}"))
+    Report::read(value).map_err(|e| format!("the report could not be read: {e}"))
 }
 
 /// Set one watchlist rule's response mode.

@@ -210,6 +210,10 @@ fn path() -> std::path::PathBuf {
 pub fn page<'a>(
     current: Settings,
     saved: &[(std::path::PathBuf, u64)],
+    rules: Option<&'a crate::report::DetectionRules>,
+    open_rule: Option<&'a str>,
+    confirm_block: Option<&'a str>,
+    allow_draft: &'a str,
     s: Style,
 ) -> Element<'a, Message> {
     let p = s.palette;
@@ -272,6 +276,16 @@ pub fn page<'a>(
             current.sound,
             Message::SetSound(!current.sound),
             s,
+        ),
+        heading("DETECTION RULES"),
+        rules.map_or_else(
+            || {
+                text("Shown after the first scan.")
+                    .size(s.type_size(crate::theme::size::MICRO))
+                    .color(p.faint)
+                    .into()
+            },
+            |rules| crate::detection::section(rules, open_rule, confirm_block, allow_draft, s),
         ),
         heading("THIS SESSION"),
         session_controls(s),
@@ -460,7 +474,12 @@ fn action(label: &str, message: Message, s: Style) -> Element<'_, Message> {
 
 /// One option in a group. The chosen one is filled, so the current state is
 /// readable without hovering and without colour being the only difference.
-fn choice(label: &str, chosen: bool, message: Message, s: Style) -> Element<'_, Message> {
+pub(crate) fn choice(
+    label: &str,
+    chosen: bool,
+    message: Message,
+    s: Style,
+) -> Element<'_, Message> {
     let p = s.palette;
     button(text(label).size(s.type_size(crate::theme::size::BODY)))
         .on_press(message)

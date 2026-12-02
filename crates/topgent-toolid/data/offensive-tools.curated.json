@@ -1,0 +1,559 @@
+{
+  "about": "Hand-maintained layer of the offensive tool catalog: categories with their ATT&CK tactic, programs never called offensive, and content signatures for the most used tools. Merged with the Kali-generated layer by scripts/tool-catalog.py. Every marker here is checked against an installed binary on Kali by `scripts/tool-catalog.py --verify`.",
+  "categories": {
+    "information-gathering": {
+      "name": "Reconnaissance",
+      "attack": [
+        "TA0043",
+        "T1595",
+        "T1046"
+      ]
+    },
+    "vulnerability": {
+      "name": "Vulnerability scanning",
+      "attack": [
+        "TA0043",
+        "T1595.002"
+      ]
+    },
+    "web": {
+      "name": "Web application attack",
+      "attack": [
+        "TA0001",
+        "T1190"
+      ]
+    },
+    "passwords": {
+      "name": "Password attack",
+      "attack": [
+        "TA0006",
+        "T1110"
+      ]
+    },
+    "exploitation": {
+      "name": "Exploitation",
+      "attack": [
+        "TA0002",
+        "T1203"
+      ]
+    },
+    "post-exploitation": {
+      "name": "Post-exploitation",
+      "attack": [
+        "TA0008",
+        "TA0011"
+      ]
+    },
+    "sniffing-spoofing": {
+      "name": "Sniffing and spoofing",
+      "attack": [
+        "TA0006",
+        "T1557",
+        "T1040"
+      ]
+    },
+    "wireless": {
+      "name": "Wireless attack",
+      "attack": [
+        "TA0006",
+        "T1040"
+      ]
+    },
+    "802-11": {
+      "name": "Wireless attack",
+      "attack": [
+        "TA0006",
+        "T1040"
+      ]
+    },
+    "bluetooth": {
+      "name": "Wireless attack",
+      "attack": [
+        "TA0006"
+      ]
+    },
+    "social-engineering": {
+      "name": "Social engineering",
+      "attack": [
+        "TA0001",
+        "T1566"
+      ]
+    },
+    "voip": {
+      "name": "VoIP attack",
+      "attack": [
+        "TA0006"
+      ]
+    },
+    "database": {
+      "name": "Database attack",
+      "attack": [
+        "TA0001",
+        "T1190"
+      ]
+    },
+    "fuzzing": {
+      "name": "Fuzzing",
+      "attack": [
+        "TA0043"
+      ]
+    },
+    "tunneling": {
+      "name": "Tunneling and pivoting",
+      "attack": [
+        "TA0011",
+        "T1572",
+        "T1090"
+      ]
+    },
+    "c2": {
+      "name": "Command and control framework",
+      "attack": [
+        "TA0011",
+        "T1219"
+      ]
+    }
+  },
+  "dual_use": [
+    "apache2",
+    "apache2ctl",
+    "arping",
+    "bash",
+    "bluez",
+    "curl",
+    "cutycapt",
+    "darkstat",
+    "default-mysql-server",
+    "dig",
+    "dnsrecon-utils",
+    "file",
+    "fping",
+    "freerdp3-x11",
+    "ftp",
+    "git",
+    "gzip",
+    "host",
+    "httpx",
+    "httrack",
+    "iputils-arping",
+    "iw",
+    "iwconfig",
+    "jq",
+    "laudanum",
+    "ldapsearch",
+    "less",
+    "lynis",
+    "macchanger",
+    "mdbtools",
+    "miredo",
+    "mitmproxy",
+    "mongo",
+    "mysql",
+    "mysqld",
+    "nano",
+    "nc",
+    "ncat",
+    "netcat",
+    "netmask",
+    "nslookup",
+    "openssl",
+    "perl",
+    "php",
+    "php-mysql",
+    "php8.4",
+    "ping",
+    "proxychains",
+    "proxychains4",
+    "proxytunnel",
+    "psql",
+    "python",
+    "python3",
+    "redis-cli",
+    "redsocks",
+    "rfkill",
+    "rpcclient",
+    "ruby",
+    "scp",
+    "seclists",
+    "sh",
+    "showmount",
+    "siege",
+    "smbclient",
+    "snmpwalk",
+    "socat",
+    "sqlite3",
+    "sqlitebrowser",
+    "ssh",
+    "ssldump",
+    "sslh",
+    "strings",
+    "stunnel4",
+    "swaks",
+    "tar",
+    "tcpdump",
+    "tcpflow",
+    "tcpreplay",
+    "telnet",
+    "tor",
+    "traceroute",
+    "tshark",
+    "unzip",
+    "vim",
+    "webshells",
+    "wget",
+    "whois",
+    "wireshark",
+    "wordlists",
+    "xfreerdp",
+    "xxd",
+    "zip"
+  ],
+  "tools": [
+    {
+      "id": "nmap",
+      "category": "information-gathering",
+      "markers": [
+        "https://nmap.org"
+      ],
+      "paths": [
+        "/usr/lib/nmap/",
+        "/usr/share/nmap/"
+      ]
+    },
+    {
+      "id": "masscan",
+      "category": "information-gathering",
+      "markers": [
+        "masscan/1.1"
+      ]
+    },
+    {
+      "id": "hydra",
+      "category": "passwords",
+      "markers": [
+        "vanhauser-thc/thc-hydra"
+      ]
+    },
+    {
+      "id": "john",
+      "category": "passwords",
+      "markers": [
+        "John the Ripper"
+      ],
+      "paths": [
+        "/usr/lib/john/",
+        "/usr/share/john/"
+      ]
+    },
+    {
+      "id": "hashcat",
+      "category": "passwords",
+      "markers": [
+        "hashcat.net"
+      ],
+      "paths": [
+        "/usr/share/hashcat/"
+      ]
+    },
+    {
+      "id": "medusa",
+      "category": "passwords",
+      "markers": [
+        "foofus.net"
+      ]
+    },
+    {
+      "id": "sqlmap",
+      "category": "web",
+      "markers": [
+        "sqlmap.org"
+      ],
+      "paths": [
+        "/usr/share/sqlmap/"
+      ]
+    },
+    {
+      "id": "nikto",
+      "category": "vulnerability",
+      "paths": [
+        "/usr/share/nikto/"
+      ]
+    },
+    {
+      "id": "wpscan",
+      "category": "web",
+      "markers": [
+        "activate_bin_path('wpscan'"
+      ]
+    },
+    {
+      "id": "ffuf",
+      "category": "web",
+      "go_modules": [
+        "github.com/ffuf/ffuf"
+      ]
+    },
+    {
+      "id": "gobuster",
+      "category": "web",
+      "go_modules": [
+        "github.com/OJ/gobuster"
+      ]
+    },
+    {
+      "id": "feroxbuster",
+      "category": "web",
+      "markers": [
+        "epi052/feroxbuster"
+      ]
+    },
+    {
+      "id": "dirb",
+      "category": "web",
+      "paths": [
+        "/usr/share/dirb/"
+      ]
+    },
+    {
+      "id": "nuclei",
+      "category": "vulnerability",
+      "go_modules": [
+        "github.com/projectdiscovery/nuclei"
+      ]
+    },
+    {
+      "id": "subfinder",
+      "category": "information-gathering",
+      "go_modules": [
+        "github.com/projectdiscovery/subfinder"
+      ]
+    },
+    {
+      "id": "httpx-toolkit",
+      "category": "information-gathering",
+      "go_modules": [
+        "github.com/projectdiscovery/httpx"
+      ]
+    },
+    {
+      "id": "naabu",
+      "category": "information-gathering",
+      "go_modules": [
+        "github.com/projectdiscovery/naabu"
+      ]
+    },
+    {
+      "id": "katana",
+      "category": "web",
+      "go_modules": [
+        "github.com/projectdiscovery/katana"
+      ]
+    },
+    {
+      "id": "dnsx",
+      "category": "information-gathering",
+      "go_modules": [
+        "github.com/projectdiscovery/dnsx"
+      ]
+    },
+    {
+      "id": "amass",
+      "category": "information-gathering",
+      "go_modules": [
+        "github.com/owasp-amass/amass"
+      ],
+      "paths": [
+        "/usr/lib/amass/"
+      ]
+    },
+    {
+      "id": "metasploit-framework",
+      "category": "exploitation",
+      "paths": [
+        "/usr/share/metasploit-framework/"
+      ],
+      "names": [
+        "msfconsole",
+        "msfvenom",
+        "msfdb",
+        "msfrpcd"
+      ]
+    },
+    {
+      "id": "exploitdb",
+      "category": "exploitation",
+      "paths": [
+        "/usr/share/exploitdb/"
+      ],
+      "names": [
+        "searchsploit"
+      ]
+    },
+    {
+      "id": "netexec",
+      "category": "post-exploitation",
+      "markers": [
+        "from nxc.netexec import"
+      ],
+      "names": [
+        "netexec",
+        "nxc",
+        "nxcdb"
+      ]
+    },
+    {
+      "id": "crackmapexec",
+      "category": "post-exploitation",
+      "markers": [
+        "from cme.crackmapexec import"
+      ],
+      "names": [
+        "crackmapexec",
+        "cme",
+        "cmedb"
+      ]
+    },
+    {
+      "id": "python3-impacket",
+      "category": "post-exploitation",
+      "markers": [
+        "python3-impacket/examples/"
+      ],
+      "paths": [
+        "/usr/share/impacket/"
+      ]
+    },
+    {
+      "id": "responder",
+      "category": "sniffing-spoofing",
+      "paths": [
+        "/usr/share/responder/"
+      ]
+    },
+    {
+      "id": "bettercap",
+      "category": "sniffing-spoofing",
+      "go_modules": [
+        "github.com/bettercap/bettercap"
+      ]
+    },
+    {
+      "id": "aircrack-ng",
+      "category": "wireless",
+      "markers": [
+        "aircrack-ng.org"
+      ]
+    },
+    {
+      "id": "evil-winrm",
+      "category": "post-exploitation",
+      "markers": [
+        "evil-winrm"
+      ]
+    },
+    {
+      "id": "enum4linux",
+      "category": "information-gathering",
+      "markers": [
+        "enum4linux"
+      ]
+    },
+    {
+      "id": "kerbrute",
+      "category": "passwords",
+      "go_modules": [
+        "github.com/ropnop/kerbrute"
+      ]
+    },
+    {
+      "id": "chisel",
+      "category": "tunneling",
+      "go_modules": [
+        "github.com/jpillora/chisel"
+      ]
+    },
+    {
+      "id": "ligolo-ng",
+      "category": "tunneling",
+      "go_modules": [
+        "github.com/nicocha30/ligolo-ng"
+      ]
+    },
+    {
+      "id": "frp",
+      "category": "tunneling",
+      "go_modules": [
+        "github.com/fatedier/frp"
+      ],
+      "names": [
+        "frpc",
+        "frps"
+      ]
+    },
+    {
+      "id": "sliver",
+      "category": "c2",
+      "go_modules": [
+        "github.com/bishopfox/sliver"
+      ],
+      "names": [
+        "sliver-server",
+        "sliver-client"
+      ]
+    },
+    {
+      "id": "pspy",
+      "category": "post-exploitation",
+      "go_modules": [
+        "github.com/DominicBreuker/pspy"
+      ],
+      "names": [
+        "pspy",
+        "pspy64",
+        "pspy32"
+      ]
+    },
+    {
+      "id": "peass-ng",
+      "category": "post-exploitation",
+      "markers": [
+        "linpeas",
+        "PEASS-ng"
+      ],
+      "names": [
+        "linpeas",
+        "linpeas.sh",
+        "winpeas"
+      ]
+    },
+    {
+      "id": "mimikatz",
+      "category": "post-exploitation",
+      "markers": [
+        "windows-resources/mimikatz",
+        "gentilkiwi"
+      ],
+      "names": [
+        "mimikatz",
+        "mimikatz.exe"
+      ],
+      "paths": [
+        "/usr/share/windows-resources/mimikatz/"
+      ]
+    },
+    {
+      "id": "rustscan",
+      "category": "information-gathering",
+      "markers": [
+        "RustScan"
+      ]
+    },
+    {
+      "id": "hping3",
+      "category": "information-gathering",
+      "markers": [
+        "hping3"
+      ]
+    }
+  ]
+}

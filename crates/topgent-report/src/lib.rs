@@ -40,6 +40,7 @@ pub(crate) mod events;
 pub mod evidence;
 pub(crate) mod health;
 pub mod honeytoken;
+pub(crate) mod host_integrity;
 pub mod identity;
 pub(crate) mod incidents;
 pub(crate) mod legend;
@@ -52,15 +53,18 @@ pub mod ownership;
 pub(crate) mod plain;
 pub(crate) mod response;
 pub(crate) mod rule_incidents;
+pub(crate) mod rules;
+pub use rules::detection_rules;
 pub(crate) mod scan;
 #[cfg(test)]
 mod test_support;
 pub(crate) mod tool_incidents;
 
 pub use actions::{
-    add_rule, clear_event_log, clear_semantic_context, export_session, remove_rule,
-    reset_network_baseline, resolve_termination_approval, set_asset_disposition, set_rule_response,
-    set_semantic_enabled, stop,
+    add_detection_allow, add_rule, clear_event_log, clear_semantic_context, export_session,
+    remove_detection_allow, remove_rule, reset_detection_rule, reset_network_baseline,
+    resolve_termination_approval, set_asset_disposition, set_detection_block, set_detection_rule,
+    set_detection_threshold, set_rule_response, set_semantic_enabled, stop,
 };
 pub use evidence::{
     ProduceError, RULE_CATALOGUE_VERSION, attach_claims, bundle_from_sweep, coverage_for,

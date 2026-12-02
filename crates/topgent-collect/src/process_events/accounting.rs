@@ -59,6 +59,8 @@ impl Pending {
                 }
                 self.calls.push_back(*call);
             }
+            // Kept by `crate::integrity`; nothing to account for here.
+            Line::Integrity(_) => {}
             Line::Health(health) => {
                 if self.sessions.last() != Some(&health.session) {
                     // A new session counts from zero. What the last one

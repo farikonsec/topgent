@@ -987,7 +987,19 @@ pub struct BtfField {
 /// `arg_start..arg_end` holds the running program's arguments;
 /// `task_struct.fs` leads, through `fs_struct`, `path`, `dentry` and
 /// `mount`, to the working directory.
-pub const BTF_FIELDS: [BtfField; 21] = [
+pub const BTF_FIELDS: [BtfField; 23] = [
+    // The kernel guard walks a task's ancestors with these two
+    // (`guard_agent_above` in the probe).
+    BtfField {
+        global: "TASK_REAL_PARENT_OFF",
+        structure: "task_struct",
+        field: "real_parent",
+    },
+    BtfField {
+        global: "TASK_TGID_OFF",
+        structure: "task_struct",
+        field: "tgid",
+    },
     BtfField {
         global: "TASK_CRED_OFF",
         structure: "task_struct",
@@ -1363,6 +1375,155 @@ pub fn text(field: &[u8]) -> &[u8] {
 
 fn array_at<const N: usize>(bytes: &[u8], at: usize) -> Option<[u8; N]> {
     bytes.get(at..at.checked_add(N)?)?.try_into().ok()
+}
+
+// ---------------------------------------------------------------------------
+// Kernel guard: refusing kernel-code loads by agent runs (BPF-LSM).
+// docs/plans/kernel-tamper-defence.md.
+// ---------------------------------------------------------------------------
+
+/// Agent process ids the guard protects against, written by the loader
+/// (`GUARD_AGENTS` in the probe): the key is a tgid, the value unused.
+pub const GUARD_AGENTS_MAP: &str = "GUARD_AGENTS";
+/// Most agent pids held.
+pub const GUARD_AGENTS_MAX: u32 = 4_096;
+/// Decisions for user space (`GUARD_EVENTS` in the probe).
+pub const GUARD_EVENTS_MAP: &str = "GUARD_EVENTS";
+/// Ring buffer size for [`GUARD_EVENTS_MAP`]: a power of two, page aligned.
+pub const GUARD_EVENTS_BYTES: u32 = 64 * 1024;
+/// Most ancestors walked from the calling task.
+pub const GUARD_MAX_DEPTH: u32 = 32;
+/// Probe global: 1 refuses, 0 only reports (watch mode).
+pub const GUARD_ENFORCE: &str = "GUARD_ENFORCE";
+
+/// `enum kernel_read_file_id`'s `READING_MODULE`
+/// (`include/linux/kernel_read_file.h`): the file `finit_module` loads.
+pub const READING_MODULE: u32 = 2;
+/// `enum kernel_load_data_id`'s `LOADING_MODULE`: the bytes `init_module`
+/// loads.
+pub const LOADING_MODULE: u32 = 2;
+/// `BPF_PROG_LOAD` (include/uapi/linux/bpf.h).
+pub const BPF_PROG_LOAD: u32 = 5;
+/// The LSM programs, by name, and the hook each attaches to.
+pub const GUARD_PROGRAMS: [(&str, &str); 3] = [
+    ("guard_module_file", "kernel_read_file"),
+    ("guard_module_data", "kernel_load_data"),
+    ("guard_bpf", "bpf"),
+];
+
+/// Which load the guard saw.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum TamperHook {
+    /// A kernel module from a file (`finit_module`).
+    ModuleFile = 1,
+    /// A kernel module from memory (`init_module`).
+    ModuleData = 2,
+    /// An eBPF program (`bpf(BPF_PROG_LOAD)`).
+    BpfProgram = 3,
+}
+
+impl TamperHook {
+    /// The hook a record names, or `None` for a number no probe writes.
+    #[must_use]
+    pub const fn from_u32(value: u32) -> Option<Self> {
+        match value {
+            1 => Some(Self::ModuleFile),
+            2 => Some(Self::ModuleData),
+            3 => Some(Self::BpfProgram),
+            _ => None,
+        }
+    }
+
+    /// Stable label for reports.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ModuleFile => "module_file",
+            Self::ModuleData => "module_data",
+            Self::BpfProgram => "bpf_program",
+        }
+    }
+}
+
+/// One guard decision about a task under an agent run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(C)]
+pub struct TamperRecord {
+    /// [`TamperHook`] as a number.
+    pub hook: u32,
+    /// 1 when the load was refused, 0 when only reported.
+    pub refused: u32,
+    /// The calling process (tgid).
+    pub pid: u32,
+    /// The agent run found among its ancestors.
+    pub agent: u32,
+    /// The caller's user id.
+    pub uid: u32,
+    /// Padding, zero.
+    pub pad: u32,
+    /// The caller's command name, NUL-padded.
+    pub comm: [u8; COMM_LEN],
+}
+
+impl TamperRecord {
+    /// Bytes one record takes in the ring buffer.
+    pub const SIZE: usize = size_of::<Self>();
+
+    /// A record with every field zero, for the probe to fill in place.
+    pub const EMPTY: Self = Self {
+        hook: 0,
+        refused: 0,
+        pid: 0,
+        agent: 0,
+        uid: 0,
+        pad: 0,
+        comm: [0; COMM_LEN],
+    };
+
+    /// The hook, or `None` for a number no probe writes.
+    #[must_use]
+    pub const fn hook(&self) -> Option<TamperHook> {
+        TamperHook::from_u32(self.hook)
+    }
+
+    /// The record as ring-buffer bytes, the inverse of [`Self::decode`].
+    #[must_use]
+    pub fn encode(&self) -> [u8; Self::SIZE] {
+        let mut out = [0_u8; Self::SIZE];
+        let mut put = |at: usize, bytes: &[u8]| {
+            if let Some(slot) = out.get_mut(at..at + bytes.len()) {
+                slot.copy_from_slice(bytes);
+            }
+        };
+        put(offset_of!(Self, hook), &self.hook.to_ne_bytes());
+        put(offset_of!(Self, refused), &self.refused.to_ne_bytes());
+        put(offset_of!(Self, pid), &self.pid.to_ne_bytes());
+        put(offset_of!(Self, agent), &self.agent.to_ne_bytes());
+        put(offset_of!(Self, uid), &self.uid.to_ne_bytes());
+        put(offset_of!(Self, pad), &self.pad.to_ne_bytes());
+        put(offset_of!(Self, comm), &self.comm);
+        out
+    }
+
+    /// Reads one record back from ring-buffer bytes, or `None` when the bytes
+    /// are not one whole record or name no known hook.
+    #[must_use]
+    pub fn decode(bytes: &[u8]) -> Option<Self> {
+        if bytes.len() != Self::SIZE {
+            return None;
+        }
+        let record = Self {
+            hook: u32::from_ne_bytes(array_at(bytes, offset_of!(Self, hook))?),
+            refused: u32::from_ne_bytes(array_at(bytes, offset_of!(Self, refused))?),
+            pid: u32::from_ne_bytes(array_at(bytes, offset_of!(Self, pid))?),
+            agent: u32::from_ne_bytes(array_at(bytes, offset_of!(Self, agent))?),
+            uid: u32::from_ne_bytes(array_at(bytes, offset_of!(Self, uid))?),
+            pad: u32::from_ne_bytes(array_at(bytes, offset_of!(Self, pad))?),
+            comm: array_at(bytes, offset_of!(Self, comm))?,
+        };
+        (record.hook().is_some() && record.refused <= 1).then_some(record)
+    }
 }
 
 #[cfg(test)]
@@ -1847,5 +2008,27 @@ mod tests {
                 "{setting:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_tamper_record_round_trips_and_nonsense_is_refused() {
+        let mut record = TamperRecord::EMPTY;
+        record.hook = TamperHook::ModuleFile as u32;
+        record.refused = 1;
+        record.pid = 42;
+        record.agent = 7;
+        record.comm[..4].copy_from_slice(b"kmod");
+        let bytes = record.encode();
+        let back = TamperRecord::decode(&bytes);
+        assert_eq!(back, Some(record));
+        let back = record;
+        assert_eq!(back.hook(), Some(TamperHook::ModuleFile));
+        assert!(TamperRecord::decode(&bytes[1..]).is_none(), "short");
+        let mut bad = bytes;
+        bad[0] = 9;
+        assert!(TamperRecord::decode(&bad).is_none(), "unknown hook");
+        let mut bad = bytes;
+        bad[offset_of!(TamperRecord, refused)] = 2;
+        assert!(TamperRecord::decode(&bad).is_none(), "refused is 0 or 1");
     }
 }

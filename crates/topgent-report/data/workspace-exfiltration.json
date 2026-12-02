@@ -30,6 +30,21 @@
     "run_floor_bytes": "No whole-run total smaller than this fires (1 MB), so hours of telemetry to one service stay quiet.",
     "secret_egress_window_ms": "After a secret file is read, how long an outbound burst is still linked to it (10 minutes). A secret is small and leaves in one request, so this is short."
   },
+  "thresholds_bounds": {
+    "window_ms": [60000, 7200000],
+    "harvest_files": [50, 5000],
+    "harvest_history_files": [10, 1000],
+    "egress_bytes": [1048576, 1073741824],
+    "egress_attempts": [5, 200],
+    "burst_percent_other": [5, 100],
+    "burst_percent_own": [50, 400],
+    "burst_floor_bytes": [65536, 67108864],
+    "own_service_floor_bytes": [8388608, 536870912],
+    "run_percent_other": [10, 200],
+    "run_floor_bytes": [262144, 268435456],
+    "secret_egress_window_ms": [60000, 3600000]
+  },
+  "thresholds_bounds_explained": "The range an operator may move each threshold to on this host, from Settings > Detection rules. Outside it the rule would stop meaning what its card says, and a value written to the settings file by another program is clamped into it.",
   "model_services": [
     "api.anthropic.com",
     "api.openai.com",

@@ -876,9 +876,9 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "curve25519-dalek"
-version = "5.0.0"
+version = "5.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -4214,7 +4214,7 @@ checksum = "7d56353a2a665ad0f41a421187180aab746c8c325620617ad883a99a1cbe66d2"
 
 [[package]]
 name = "topgent-behaviour"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4222,7 +4222,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-capture"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde_json",
  "topgent-collect",
@@ -4230,7 +4230,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-cli"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde_json",
  "topgent-collect",
@@ -4247,7 +4247,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-collect"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "etherparse",
  "pcap",
@@ -4258,12 +4258,13 @@ dependencies = [
  "sysinfo",
  "topgent-ebpf-common",
  "topgent-facts",
+ "topgent-guard",
  "topgent-policy",
 ]
 
 [[package]]
 name = "topgent-core"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "topgent-facts",
  "topgent-policy",
@@ -4271,7 +4272,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-ebpf"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "aya",
  "topgent-ebpf-common",
@@ -4279,11 +4280,11 @@ dependencies = [
 
 [[package]]
 name = "topgent-ebpf-common"
-version = "0.6.1"
+version = "0.7.0"
 
 [[package]]
 name = "topgent-enforce"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "nix",
  "topgent-collect",
@@ -4294,7 +4295,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-evidence"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.4.3",
@@ -4304,7 +4305,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-export"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4315,11 +4316,22 @@ dependencies = [
 
 [[package]]
 name = "topgent-facts"
-version = "0.6.1"
+version = "0.7.0"
+
+[[package]]
+name = "topgent-guard"
+version = "0.7.0"
+dependencies = [
+ "nix",
+ "serde",
+ "serde_json",
+ "topgent-ebpf",
+ "topgent-toolid",
+]
 
 [[package]]
 name = "topgent-journal"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde_json",
  "topgent-core",
@@ -4328,7 +4340,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-lab"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4344,7 +4356,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-policy"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4353,7 +4365,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-report"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "flate2",
  "getrandom 0.4.3",
@@ -4368,11 +4380,12 @@ dependencies = [
  "topgent-facts",
  "topgent-journal",
  "topgent-policy",
+ "topgent-toolid",
 ]
 
 [[package]]
 name = "topgent-sensor"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "rustix 1.1.6",
  "serde_json",
@@ -4381,8 +4394,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "topgent-toolid"
+version = "0.7.0"
+dependencies = [
+ "aho-corasick",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "topgent-ui"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "iced",
  "png 0.18.1",
@@ -4397,7 +4419,7 @@ dependencies = [
 
 [[package]]
 name = "topgent-verify"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "topgent-evidence",
 ]

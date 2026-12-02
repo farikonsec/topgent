@@ -57,7 +57,7 @@ pub async fn open(path: PathBuf) -> Result<(Report, Viewing), String> {
     tokio::task::spawn_blocking(move || {
         let saved = topgent_report::load_session(&path)
             .map_err(|e| format!("{} could not be opened: {e}", display_name(&path)))?;
-        let report = serde_json::from_value(saved.report).map_err(|e| {
+        let report = Report::read(saved.report).map_err(|e| {
             format!(
                 "{} has a report this build cannot read: {e}",
                 display_name(&path)

@@ -66,7 +66,10 @@ contents or packet payloads, and does not decrypt TLS.
 | Honeytoken | A planted decoy secret is read | Linux (eBPF) |
 | Network scanning | Many ports or hosts probed within minutes, with no data sent | Linux (eBPF) |
 | File destruction | Read-then-delete, rename or rewrite of many files | Linux (eBPF) |
-| Offensive tool | An agent runs a scanner, cracker or exploitation tool (50 listed) | Linux, macOS, Windows |
+| Offensive tool | An agent runs one of 226 catalogued tools, identified by content (Go module path, embedded strings), then install path, then name, so a renamed copy is still named | Linux, macOS, Windows |
+| Exfiltration and C2 | Paste sites, webhooks, out-of-band callbacks, tunnels, remote access tools, archive then upload, push to a new git remote, DNS tunnelling | Linux (eBPF) |
+| Kernel tampering | An agent loads a kernel module or an eBPF program | Linux (BPF-LSM) |
+| Host integrity | A module loaded or hidden, a listing function hooked, a fake kernel thread, a process hidden from the list, or a sensor that stopped reporting Topgent's own test process | Linux |
 | Behaviour rules | Container escape, command and control, persistence, privilege escalation, log tampering, cryptomining, credential access | Linux (eBPF) |
 
 Thresholds and tool lists are data files under
@@ -125,9 +128,24 @@ To enable the eBPF sensor (file and network activity per process):
 sudo setcap cap_bpf,cap_perfmon,cap_dac_read_search,cap_net_admin+ep ~/.local/lib/topgent/current/topgent-sensor
 ```
 
-On Debian-family kernels with `kernel.perf_event_paranoid=3`, attaching
-tracepoints also needs `CAP_SYS_ADMIN`. Without it the sensor falls back to the
-process connector and `topgent doctor` says so.
+On Debian-family kernels, including Kali, `kernel.perf_event_paranoid=3`
+stops the probe from attaching even with these capabilities. Set it to 2, or add
+`cap_sys_admin` to the command above:
+
+```sh
+echo 'kernel.perf_event_paranoid = 2' | sudo tee /etc/sysctl.d/60-topgent.conf
+sudo sysctl --system
+```
+
+Without eBPF the sensor falls back to the process connector, which carries no
+command lines, and `topgent doctor` names the setting and the fix.
+
+To let rules refuse a program before it runs when an agent starts it (Linux,
+opt-in per rule with `topgent detection block <rule>` or in Settings):
+
+```sh
+sudo setcap cap_sys_admin+ep ~/.local/lib/topgent/current/topgent-guard
+```
 
 **Unsigned binaries.** Releases are not code-signed yet.
 
@@ -186,11 +204,38 @@ topgent policy check --input topgent-report.json --threshold high --require-cove
 </tr>
 </table>
 
+## Blocking (Linux)
+
+Rules for tunnels, remote access tools, offensive tools and kernel tampering
+can refuse the action instead of only reporting it, when an agent run is
+behind it. Off by default; switched on per rule in Settings (which asks first)
+or with `topgent detection block <rule>`. The same action from your own shell
+is not affected.
+
+| Rule | Refused | Through |
+|---|---|---|
+| Tunnels, remote access tools | The program, before it runs | `topgent-guard` (fanotify) |
+| Offensive tool | Any catalogued tool, renamed copies included, identified from the file being executed | `topgent-guard` (fanotify) |
+| Kernel tampering | Loading a kernel module (`insmod`, `modprobe`, `init_module`) or an eBPF program, however it is asked for | `topgent-guard` (BPF-LSM) |
+
+```sh
+sudo setcap cap_sys_admin+ep ~/.local/lib/topgent/current/topgent-guard
+topgent detection block kernel_tampering
+topgent doctor    # exec_guard, kernel_guard and self_test lines
+```
+
+Kernel tampering needs BPF-LSM active: `bpf` in
+`/sys/kernel/security/lsm`. Where it is missing, `topgent doctor` names the
+kernel parameter to add. The guard answers allow on any error of its own and
+runs only while a rule is set to block.
+
 ## Packet capture
 
 Optional and off by default. Adds UDP peers, ICMP, connections shorter than a
-sweep, and traffic volume per endpoint. Headers only; payloads are discarded by
-the kernel. A separate helper, `topgent-capture`, holds the capability.
+sweep, and traffic volume per endpoint. Each frame is read to 256 bytes and
+the kernel discards the rest. Of the payload, only the question in an outgoing
+DNS query (name and type) is kept on Linux. A separate helper,
+`topgent-capture`, holds the capability.
 
 | Platform | Needs | How |
 |---|---|---|
@@ -214,14 +259,20 @@ Topgent installs no drivers and changes no permissions.
 
 - Without a kernel process feed (macOS, Windows), a process that starts and
   exits between two sweeps is missed.
-- On macOS, script tools run by an interpreter (for example a Perl scanner)
-  appear as the interpreter.
+- On macOS and Windows, script tools run by an interpreter (for example a Perl
+  scanner) appear as the interpreter, and an offensive tool is identified only
+  while it is running at a sweep.
 - Windows reachability answers `path_resolves` only, so Windows scores are lower
   for the same agent.
 - Confinement (namespaces, containers, sandbox profiles) is not evaluated.
 - Agents owned by another account are graded `NOT EVALUATED`, never clean.
 - Incidents last for the session. A new desktop window starts a new session;
   saved sessions reopen with their incidents.
+- A kernel rootkit already loaded before Topgent started is part of its
+  baseline. Host integrity reports changes since start; refusing the load is
+  the defence against what comes after.
+- A tool run as `python3 tool.py` is reported but not refused: the script is
+  read, not executed.
 
 Adversaries, assets and residual risk: [`THREAT-MODEL.md`](THREAT-MODEL.md).
 
@@ -233,6 +284,7 @@ Adversaries, assets and residual risk: [`THREAT-MODEL.md`](THREAT-MODEL.md).
 | `Topgent` app | Desktop interface |
 | `topgent-sensor` | Linux helper: process events and eBPF file and network counts |
 | `topgent-capture` | Optional packet-capture helper |
+| `topgent-guard` | Optional Linux helper: refuses a blocked program's exec, or a kernel module or eBPF load, when an agent run asked for it |
 | `topgent-verify` | Offline verifier for signed evidence bundles |
 
 Collectors emit `Fact` records. The core builds the report from them with

@@ -56,6 +56,7 @@ pub fn dialog<'a>(
         "ICMP",
         "Short-lived connections",
         "Packet headers",
+        "Names in outgoing DNS queries",
     ] {
         body = body.push(
             text(format!("\u{2022}  {line}"))
@@ -148,7 +149,7 @@ pub fn dialog<'a>(
         State::Available => {
             body = body.push(
                 text(if running {
-                    "Reading packet headers. Turning it off needs no password."
+                    "Reading packet headers and DNS query names. Turning it off needs no password."
                 } else if switched_off {
                     "Allowed, and off."
                 } else {

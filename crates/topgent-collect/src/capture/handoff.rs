@@ -91,6 +91,25 @@ pub struct WireMissed {
     pub unattributed: u64,
     /// Flows refused because the map was full.
     pub overflowed: u64,
+    /// DNS questions refused because the list was full. Absent from older
+    /// helpers.
+    #[serde(default)]
+    pub queries_dropped: u64,
+}
+
+/// One DNS question, as it crosses the process boundary.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WireQuery {
+    /// The process holding the local port, when one did.
+    pub pid: Option<u32>,
+    /// The resolver.
+    pub resolver: String,
+    /// The name asked about.
+    pub name: String,
+    /// The record type.
+    pub qtype: u16,
+    /// When it was seen.
+    pub at: u64,
 }
 
 /// One interval's worth of capture, as one line of the helper's output.
@@ -104,6 +123,9 @@ pub struct Batch {
     pub missed: WireMissed,
     /// Hosts probed widely.
     pub scans: Vec<WireScan>,
+    /// DNS questions seen leaving. Absent from older helpers.
+    #[serde(default)]
+    pub queries: Vec<WireQuery>,
 }
 
 /// Puts a drained accumulator into the wire form.
@@ -130,6 +152,7 @@ pub fn to_wire(drained: &Drained) -> Batch {
             not_modelled: drained.missed.not_modelled,
             unattributed: drained.missed.unattributed,
             overflowed: drained.missed.overflowed,
+            queries_dropped: drained.missed.queries_dropped,
         },
         scans: drained
             .scans
@@ -140,6 +163,17 @@ pub fn to_wire(drained: &Drained) -> Batch {
                 packets: scan.packets,
                 first_seen: scan.first_seen.0,
                 last_seen: scan.last_seen.0,
+            })
+            .collect(),
+        queries: drained
+            .queries
+            .iter()
+            .map(|q| WireQuery {
+                pid: q.pid,
+                resolver: q.resolver.to_string(),
+                name: q.name.clone(),
+                qtype: q.qtype,
+                at: q.at.0,
             })
             .collect(),
     }
@@ -201,8 +235,32 @@ pub fn from_wire(batch: &Batch) -> Option<Drained> {
             not_modelled: batch.missed.not_modelled,
             unattributed: batch.missed.unattributed,
             overflowed: batch.missed.overflowed,
+            queries_dropped: batch.missed.queries_dropped,
         },
         scans,
+        // The helper is trusted less than its own parser: a name that would
+        // not have come out of `dns::question` is dropped here too.
+        queries: batch
+            .queries
+            .iter()
+            .take(super::flows::MAX_QUERIES)
+            .filter(|q| {
+                !q.name.is_empty()
+                    && q.name.len() <= super::dns::MAX_NAME
+                    && q.name.bytes().all(|b| {
+                        b.is_ascii_lowercase() || b.is_ascii_digit() || b"-_.?".contains(&b)
+                    })
+            })
+            .filter_map(|q| {
+                Some(super::flows::Query {
+                    pid: q.pid,
+                    resolver: q.resolver.parse::<IpAddr>().ok()?,
+                    name: q.name.clone(),
+                    qtype: q.qtype,
+                    at: UnixMillis(q.at),
+                })
+            })
+            .collect(),
     })
 }
 

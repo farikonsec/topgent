@@ -12,6 +12,12 @@
     "ports_on_one_host": "Distinct ports on one address, each connected to and sent no data, that make a port scan (20). Ordinary software talks to a handful of ports on any one host.",
     "hosts": "Distinct addresses, each connected to and sent no data, that make a host sweep (20). A package install reaches many hosts too, but it sends a request to every one, so those are not probes."
   },
+  "thresholds_bounds": {
+    "window_ms": [60000, 3600000],
+    "ports_on_one_host": [5, 200],
+    "hosts": [5, 500]
+  },
+  "thresholds_bounds_explained": "The range an operator may move each threshold to on this host, from Settings > Detection rules. Outside it the rule would stop meaning what its card says, and a value written to the settings file by another program is clamped into it.",
   "probe_note": "A probe is a destination the run connected to, or tried to, and wrote no bytes to. Name lookups (port 53) and the port-0 connects a resolver makes to rank addresses are never probes. Outcome is reported, not required: a scanner using non-blocking connects sees most attempts as 'in progress', so 'mostly failing' cannot be the test.",
   "card": {
     "kind": "network_scanning",

@@ -186,6 +186,7 @@ fn scalars() -> Vec<String> {
             DnsOutcome::Answered => "DnsOutcome::Answered",
             DnsOutcome::NotFound => "DnsOutcome::NotFound",
             DnsOutcome::Failed => "DnsOutcome::Failed",
+            DnsOutcome::Asked => "DnsOutcome::Asked",
         }
     }
     let mut out: Vec<String> = Vec::new();
@@ -242,6 +243,7 @@ fn scalars() -> Vec<String> {
         DnsOutcome::Answered,
         DnsOutcome::NotFound,
         DnsOutcome::Failed,
+        DnsOutcome::Asked,
     ] {
         out.push(dns(value).to_owned());
     }

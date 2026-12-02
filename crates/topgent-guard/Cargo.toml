@@ -1,0 +1,33 @@
+[package]
+name = "topgent-guard"
+description = "Refuses the exec of programs an operator chose to block, when an agent run started them. Answers the kernel's exec permission requests and allows everything else."
+version.workspace = true
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "topgent-guard"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+topgent-toolid = { path = "../topgent-toolid" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nix = { version = "0.29", default-features = false, features = ["fanotify", "fs"] }
+topgent-ebpf = { path = "../topgent-ebpf", optional = true }
+
+[features]
+# Embed the kernel guard (BPF-LSM programs in Topgent's eBPF probe). Needs the
+# probe toolchain at build time, as topgent-sensor's `ebpf` feature does.
+kernel = ["dep:topgent-ebpf", "topgent-ebpf/probe"]
+
+[lints]
+workspace = true

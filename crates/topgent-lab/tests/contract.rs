@@ -37,7 +37,10 @@ use topgent_lab::contract::{
 // `Claim::ModelSeen` added: the other models an agent used recently, beside
 // the `ModelInUse` it uses now. Additive like `Direction::Inbound`: every v4
 // record still decodes, so the fact schema stays at 4.
-const EXPECTED: &str = "1b44efa399b4161e6fdb7fa9186c39e37cd02f6ba813fc0c4df81e120d412e91";
+// `DnsOutcome::Asked` added: a query seen leaving the host by packet capture,
+// whose answer was not read. Additive like `Direction::Inbound`: every v4
+// record still decodes, so the fact schema stays at 4.
+const EXPECTED: &str = "131073cfb65bfe85fce978c6872304ddd4ece2f3524929b35c4ce1bb5d3872d7";
 
 #[test]
 fn the_public_contract_has_not_changed_by_accident() {

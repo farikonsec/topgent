@@ -98,6 +98,7 @@ impl Encode for DnsOutcome {
             Self::Answered => "answered",
             Self::NotFound => "not_found",
             Self::Failed => "failed",
+            Self::Asked => "asked",
         });
     }
 }
@@ -408,6 +409,7 @@ impl Decode for DnsOutcome {
                 ("answered", Self::Answered),
                 ("not_found", Self::NotFound),
                 ("failed", Self::Failed),
+                ("asked", Self::Asked),
             ],
         )
     }

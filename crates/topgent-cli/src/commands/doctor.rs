@@ -74,6 +74,8 @@ pub(crate) fn doctor_command(args: &[String]) -> i32 {
                     .unwrap_or("")
             );
         }
+        print_guard(&report);
+        print_self_test(&report);
         let covered = coverage.map_or(0, |items| {
             items
                 .iter()
@@ -114,4 +116,70 @@ fn versions() -> serde_json::Value {
             .unwrap_or_default(),
         "cyclonedx_spec": topgent_export::CYCLONEDX_SPEC_VERSION,
     })
+}
+
+/// The exec guard's line: how many execs it refused, or why it is not running.
+fn print_guard(report: &serde_json::Value) {
+    let Some(guard) = report.get("guard") else {
+        return;
+    };
+    let text = |k: &str| {
+        guard
+            .get(k)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+    };
+    let state = match text("state") {
+        "" => "off",
+        state => state,
+    };
+    let line = if state == "available" {
+        let denied = guard
+            .get("denied")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(0);
+        format!("{denied} execs refused since it started")
+    } else {
+        text("detail").to_owned()
+    };
+    println!("  {:<20} {state:<20} {line}", "exec_guard");
+    let kernel = match text("kernel") {
+        "" => "off",
+        kernel => kernel,
+    };
+    let why = match kernel {
+        "enforcing" => "refusing kernel module and eBPF program loads by agent runs",
+        "off" => "the kernel_tampering rule is not set to block",
+        _ => text("kernel_detail"),
+    };
+    println!("  {:<20} {kernel:<20} {why}", "kernel_guard");
+}
+
+/// The self-test's line: how many canaries were checked, and what the latest
+/// one found.
+fn print_self_test(report: &serde_json::Value) {
+    let Some(test) = report.get("self_test") else {
+        return;
+    };
+    let judged = test
+        .get("canaries_judged")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0);
+    let finding = test
+        .get("findings")
+        .and_then(serde_json::Value::as_array)
+        .and_then(|f| f.first())
+        .and_then(serde_json::Value::as_str);
+    let (state, line) = match (judged, finding) {
+        (0, _) => (
+            "pending",
+            "the first test process is checked a minute after start".to_owned(),
+        ),
+        (_, Some(finding)) => ("failed", finding.to_owned()),
+        (n, None) => (
+            "passed",
+            format!("every view reported Topgent's test process ({n} checked)"),
+        ),
+    };
+    println!("  {:<20} {state:<20} {line}", "self_test");
 }

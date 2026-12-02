@@ -15,11 +15,11 @@ use super::card::{self, Words};
 use super::format::{count, plural};
 use super::{Merged, Run};
 
-const DATA: &str = include_str!("../../data/files-destroyed.json");
+pub(super) const DATA: &str = include_str!("../../data/files-destroyed.json");
 
 /// The rule's numbers and words.
-#[derive(Debug)]
-pub(super) struct Destruction {
+#[derive(Debug, Clone)]
+pub(crate) struct Destruction {
     pub rule: String,
     /// Deletes and renames must fall within this long to be one event.
     pub window_ms: u64,

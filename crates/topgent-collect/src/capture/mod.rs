@@ -282,6 +282,7 @@ pub fn offer() -> Offer {
     }
 }
 
+pub mod dns;
 pub mod flows;
 pub mod handoff;
 pub mod helper;

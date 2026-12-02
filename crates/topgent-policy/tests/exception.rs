@@ -17,7 +17,7 @@ fn sound() -> Exception {
         family: None,
         target: Some(".aws/credentials".to_owned()),
         reason: "Sandbox account, reviewed 2026-09-06.".to_owned(),
-        created_by: "farik".to_owned(),
+        created_by: "operator".to_owned(),
         created_at: CREATED,
         expires_at: CREATED + 30 * DAY,
     }

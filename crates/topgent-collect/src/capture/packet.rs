@@ -2,9 +2,11 @@
 //!
 //! # What is kept
 //!
-//! Protocol, peer address, peer port, direction. Nothing else. There is no
-//! field on [`Observed`] that can hold a payload, which is how the promise in
-//! the consent dialog is kept: not by remembering to discard the body, but by
+//! Protocol, peer address, peer port, direction, and for an outgoing DNS
+//! query its question. Nothing else. The question is the one value read from
+//! a payload, has a field of its own ([`Observed::dns`]) and is named in the
+//! consent dialog; there is no field that can hold any other payload, which is
+//! how the promise is kept: not by remembering to discard the body, but by
 //! having nowhere to put it.
 //!
 //! # What is borrowed and what is not
@@ -49,6 +51,10 @@ pub struct Observed {
     pub local_port: u16,
     /// Which way it went.
     pub direction: Direction,
+    /// The question, when this is an outgoing DNS query over UDP to port 53.
+    /// The one field read from a payload; see [`super::dns`] for why and how
+    /// little.
+    pub dns: Option<super::dns::Question>,
 }
 
 /// What the capture handle put at the front of each frame.
@@ -115,12 +121,22 @@ pub fn parse(frame: &[u8], link: LinkKind, locals: &[IpAddr]) -> Option<Observed
     if local_port == 0 && matches!(protocol, Protocol::Tcp | Protocol::Udp) {
         return None;
     }
+    let dns = match (&headers.payload, protocol, direction, peer_port) {
+        (
+            etherparse::LaxPayloadSlice::Udp { payload, .. },
+            Protocol::Udp,
+            Direction::Outbound,
+            53,
+        ) => super::dns::question(payload),
+        _ => None,
+    };
     Some(Observed {
         protocol,
         peer,
         peer_port,
         local_port,
         direction,
+        dns,
     })
 }
 

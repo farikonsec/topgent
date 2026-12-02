@@ -151,6 +151,7 @@ fn governed_files(root: &Path) -> Vec<PathBuf> {
         root.join("README.md"),
         root.join("THREAT-MODEL.md"),
         root.join("CHANGELOG.md"),
+        root.join("ARCHITECTURE.md"),
     ];
     for crate_name in [
         "topgent-ui",

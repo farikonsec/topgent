@@ -4,7 +4,12 @@
 //! measurement and starts being evidence about a named process, so the rules
 //! about who a flow may be attributed to live here.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unwrap_used,
+    clippy::indexing_slicing
+)]
 
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr};
@@ -47,6 +52,7 @@ fn drained(flows: Vec<(Key, Seen)>) -> Drained {
         flows,
         missed: Missed::default(),
         scans: Vec::new(),
+        queries: Vec::new(),
     }
 }
 
@@ -153,4 +159,26 @@ fn a_helpers_traffic_is_attributed_to_the_agent_above_it() {
     );
     let fact = facts.first().expect("one fact");
     assert_eq!(*fact.subject(), agent);
+}
+
+#[test]
+fn a_dns_question_becomes_a_fact_only_when_an_agent_process_held_its_port() {
+    use topgent_collect::capture::flows::Query;
+    let owners = BTreeMap::from([owner(42, 500)]);
+    let question = |pid| Query {
+        pid,
+        resolver: "192.168.64.1".parse().unwrap(),
+        name: "abc.oast.fun".to_owned(),
+        qtype: 16,
+        at: UnixMillis(1_500),
+    };
+    let mut batch = drained(Vec::new());
+    batch.queries = vec![question(Some(42)), question(Some(7)), question(None)];
+    let facts = facts_from(&batch, &owners, &FixedClock(9_000));
+    assert_eq!(facts.len(), 1);
+    assert!(matches!(
+        facts[0].claim(),
+        topgent_facts::Claim::DnsQueryObserved { name, query_type: 16, outcome: topgent_facts::DnsOutcome::Asked }
+            if name == "abc.oast.fun"
+    ));
 }

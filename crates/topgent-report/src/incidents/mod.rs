@@ -43,6 +43,7 @@ mod scanning;
 mod secrets;
 #[cfg(test)]
 mod tests;
+pub(crate) mod tuning;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -314,8 +315,9 @@ pub(crate) fn project(
     tools_of: &dyn Fn(&BTreeSet<u32>) -> Vec<String>,
     honeytokens: &crate::honeytoken::Manifest,
     boot: &str,
+    tuning: &tuning::Tuning,
 ) -> Value {
-    let cfg = config();
+    let cfg = &tuning.workspace;
     let same_boot = history.get("boot").and_then(Value::as_str) == Some(boot);
     // Where each process was placed before: a run's processes keep their run
     // after it ends, when history may no longer place them.
@@ -403,13 +405,9 @@ pub(crate) fn project(
             .map(|(path, at, size, class)| (path, (at, size, class)))
             .collect();
         let decoy = crate::honeytoken::incident::card(run, &planted, honeytokens);
-        let scan = scanning::card(run, merged, scanning::scanning());
-        let destroyed = destruction::card(
-            run,
-            merged,
-            &tools_of(&merged.actors),
-            destruction::destroyed(),
-        );
+        let scan = scanning::card(run, merged, &tuning.scanning);
+        let destroyed =
+            destruction::card(run, merged, &tools_of(&merged.actors), &tuning.destruction);
         for mut incident in decoy
             .into_iter()
             .chain(scan)
@@ -464,8 +462,8 @@ pub(crate) fn project(
 }
 
 /// What the rule needs and whether this host gives it.
-pub(crate) fn coverage(sensor_syscalls: bool) -> Value {
-    let cfg = config();
+pub(crate) fn coverage(sensor_syscalls: bool, tuning: &tuning::Tuning) -> Value {
+    let cfg = &tuning.workspace;
     let t = &cfg.thresholds;
     let (state, detail) = if !cfg!(target_os = "linux") {
         (

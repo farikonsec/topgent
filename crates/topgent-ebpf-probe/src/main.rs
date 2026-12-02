@@ -21,6 +21,8 @@
 #![no_std]
 #![no_main]
 
+mod guard;
+
 use aya_ebpf::{
     EbpfContext as _,
     bindings::bpf_pidns_info,

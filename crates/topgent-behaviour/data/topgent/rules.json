@@ -1,0 +1,355 @@
+{
+  "about": "Topgent's own behaviour rules, in the vendored catalogue's shape. Each rule's tags carry its ATT&CK technique. Lists are matched with icontains against the command line, so an entry is a host or a host plus path. Design and sources: docs/plans/exfiltration-detection.md (private).",
+  "lists": [
+    {
+      "file": "topgent",
+      "name": "topgent_paste_hosts",
+      "items": [
+        "pastebin.com",
+        "paste.ee",
+        "hastebin.com",
+        "hastebin.skyra.pw",
+        "dpaste.org",
+        "dpaste.com",
+        "paste.rs",
+        "termbin.com",
+        "sprunge.us",
+        "ix.io",
+        "transfer.sh",
+        "file.io",
+        "0x0.st",
+        "gofile.io",
+        "catbox.moe",
+        "litterbox.catbox.moe",
+        "temp.sh",
+        "bashupload.com",
+        "oshi.at",
+        "tmpfiles.org",
+        "filebin.net",
+        "pixeldrain.com",
+        "anonfiles.com",
+        "rentry.co",
+        "privatebin.net",
+        "ghostbin.site"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_webhook_hosts",
+      "items": [
+        "webhook.site",
+        "discord.com/api/webhooks",
+        "discordapp.com/api/webhooks",
+        "canary.discord.com/api/webhooks",
+        "ptb.discord.com/api/webhooks",
+        "hooks.slack.com/services",
+        "api.telegram.org/bot",
+        "requestbin.com",
+        "pipedream.net",
+        "beeceptor.com",
+        "hookbin.com",
+        "webhook.cool",
+        "smee.io",
+        "requestcatcher.com",
+        "mockbin.io",
+        "postb.in"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_oob_hosts",
+      "items": [
+        "interact.sh",
+        "interactsh.com",
+        "oast.fun",
+        "oast.pro",
+        "oast.live",
+        "oast.site",
+        "oast.online",
+        "oast.me",
+        "burpcollaborator.net",
+        "oastify.com",
+        "canarytokens.com",
+        "canarytokens.org",
+        "dnslog.cn",
+        "ceye.io",
+        "requestrepo.com",
+        "dnslog.link",
+        "bxss.me"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_tunnel_tools",
+      "items": [
+        "ngrok",
+        "chisel",
+        "frpc",
+        "frps",
+        "bore",
+        "gost",
+        "rathole",
+        "zrok",
+        "pinggy",
+        "localtonet",
+        "loophole",
+        "tunnelto",
+        "lt",
+        "localtunnel",
+        "sish",
+        "inlets",
+        "playit",
+        "tmole"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_ssh_tunnel_hosts",
+      "items": [
+        "serveo.net",
+        "localhost.run",
+        "pinggy.io",
+        "a.pinggy.io",
+        "lhr.life",
+        "tunnel.us.ngrok.com"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_remote_access_tools",
+      "items": [
+        "anydesk",
+        "AnyDesk",
+        "teamviewer",
+        "TeamViewer",
+        "TeamViewer_Service",
+        "rustdesk",
+        "RustDesk",
+        "x11vnc",
+        "tightvncserver",
+        "Xvnc",
+        "vncserver",
+        "ScreenConnect.ClientService",
+        "ScreenConnect.WindowsClient",
+        "meshagent",
+        "MeshAgent",
+        "tacticalrmm",
+        "remotely",
+        "splashtop",
+        "SRService",
+        "AteraAgent"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_text_readers",
+      "items": [
+        "grep",
+        "egrep",
+        "fgrep",
+        "rg",
+        "ag",
+        "ack",
+        "cat",
+        "less",
+        "more",
+        "head",
+        "tail",
+        "sed",
+        "awk",
+        "gawk",
+        "jq",
+        "bat",
+        "vi",
+        "vim",
+        "nvim",
+        "nano",
+        "code",
+        "git",
+        "find",
+        "fd",
+        "diff",
+        "wc",
+        "sort",
+        "uniq",
+        "echo",
+        "printf",
+        "file",
+        "strings",
+        "xxd",
+        "od",
+        "man",
+        "rgrep",
+        "Select-String",
+        "findstr"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_launchers",
+      "items": [
+        "setsid",
+        "nohup",
+        "env",
+        "timeout",
+        "nice",
+        "ionice",
+        "stdbuf",
+        "time",
+        "xargs",
+        "sudo",
+        "doas",
+        "su",
+        "runuser",
+        "script",
+        "watch",
+        "flock",
+        "chrt",
+        "taskset",
+        "unbuffer",
+        "parallel",
+        "make"
+      ]
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_agent_programs",
+      "items": [
+        "claude",
+        "codex",
+        "opencode",
+        "aider",
+        "gemini",
+        "goose",
+        "cursor-agent",
+        "amp",
+        "crush",
+        "kimi",
+        "qwen",
+        "droid",
+        "copilot",
+        "cline",
+        "kilocode",
+        "roo",
+        "q",
+        "trae",
+        "qoder",
+        "codebuddy",
+        "vibe",
+        "continue",
+        "windsurf",
+        "augment",
+        "auggie",
+        "zed"
+      ]
+    }
+  ],
+  "macros": [
+    {
+      "file": "topgent",
+      "name": "topgent_reads_text",
+      "condition": "proc.name in (topgent_text_readers)"
+    },
+    {
+      "file": "topgent",
+      "name": "topgent_wrapper",
+      "condition": "(proc.name in (topgent_launchers) or proc.name in (topgent_agent_programs) or (proc.name in (shell_binaries) and not proc.cmdline contains (\"/dev/tcp/\", \"/dev/udp/\")))"
+    }
+  ],
+  "rules": [
+    {
+      "file": "topgent",
+      "name": "Data Sent to Paste or File-Drop Site",
+      "condition": "spawned_process and proc.cmdline icontains (topgent_paste_hosts) and not topgent_reads_text and not topgent_wrapper",
+      "priority": "CRITICAL",
+      "tags": [
+        "maturity_topgent",
+        "host",
+        "network",
+        "mitre_exfiltration",
+        "T1567.003",
+        "T1567.002"
+      ],
+      "enabled": true,
+      "desc": "A process started with a paste or anonymous file-drop site in its command line. These sites take an upload with no account and return a public link, which is how data is moved off a machine without leaving a trail in a known service. Programs that only read text (grep, cat, git and similar), shells and launchers that start another program, and agent CLIs whose arguments are a prompt are excluded; the program they start is checked on its own. A shell writing to /dev/tcp is not excluded."
+    },
+    {
+      "file": "topgent",
+      "name": "Data Sent to Webhook or Bot API",
+      "condition": "spawned_process and proc.cmdline icontains (topgent_webhook_hosts) and not topgent_reads_text and not topgent_wrapper",
+      "priority": "CRITICAL",
+      "tags": [
+        "maturity_topgent",
+        "host",
+        "network",
+        "mitre_exfiltration",
+        "T1567.004"
+      ],
+      "enabled": true,
+      "desc": "A process started with a webhook collector or chat bot API in its command line: webhook.site, Discord or Slack webhooks, the Telegram bot API and request-capture services. A webhook accepts a POST from anyone who has the URL, so it is a ready-made drop box. Programs that only read text, shells and launchers that start another program, and agent CLIs are excluded; the program they start is checked on its own."
+    },
+    {
+      "file": "topgent",
+      "name": "Out-of-Band Interaction Service Contacted",
+      "condition": "spawned_process and proc.cmdline icontains (topgent_oob_hosts) and not topgent_reads_text and not topgent_wrapper",
+      "priority": "WARNING",
+      "tags": [
+        "maturity_topgent",
+        "host",
+        "network",
+        "mitre_exfiltration",
+        "mitre_command_and_control",
+        "T1567",
+        "T1071.001",
+        "T1071.004"
+      ],
+      "enabled": true,
+      "desc": "A process started with an out-of-band interaction service in its command line: interactsh, Burp Collaborator, canary tokens or DNS log services. Security testers use them to confirm a blind vulnerability; the same lookup carries data out in a hostname. Programs that only read text, shells and launchers that start another program, and agent CLIs are excluded; the program they start is checked on its own."
+    },
+    {
+      "file": "topgent",
+      "name": "Tunnel or Reverse Forward Started",
+      "condition": "spawned_process and (proc.name in (topgent_tunnel_tools) or (proc.name = cloudflared and proc.args icontains \"tunnel\") or (proc.name in (ssh, autossh) and (proc.args contains \"-R\" or proc.cmdline icontains (topgent_ssh_tunnel_hosts))))",
+      "priority": "CRITICAL",
+      "tags": [
+        "maturity_topgent",
+        "host",
+        "network",
+        "mitre_command_and_control",
+        "T1572",
+        "T1090"
+      ],
+      "enabled": true,
+      "desc": "A tunnel tool started (ngrok, cloudflared tunnel, chisel, frp, bore and similar), or ssh with a remote port forward or to a public tunnel host. A tunnel publishes a port on this machine to the internet, or opens a channel through the firewall that something outside can use to reach in."
+    },
+    {
+      "file": "topgent",
+      "name": "Remote Access Tool Started",
+      "condition": "spawned_process and proc.name in (topgent_remote_access_tools)",
+      "priority": "CRITICAL",
+      "tags": [
+        "maturity_topgent",
+        "host",
+        "mitre_command_and_control",
+        "T1219"
+      ],
+      "enabled": true,
+      "desc": "A remote desktop or remote management tool started: AnyDesk, TeamViewer, RustDesk, a VNC server, ScreenConnect, MeshCentral and similar. These give someone outside full control of the machine."
+    },
+    {
+      "file": "topgent",
+      "name": "Code Pushed to a New Remote",
+      "condition": "spawned_process and ((proc.name = git and (proc.args startswith (\"remote add \", \"remote set-url \") or (proc.args startswith \"push \" and proc.args contains (\"https://\", \"http://\", \"git@\", \"ssh://\", \"file://\"))) ) or (proc.name = gh and proc.args startswith (\"gist create\", \"repo create\")))",
+      "priority": "WARNING",
+      "tags": [
+        "maturity_topgent",
+        "host",
+        "network",
+        "mitre_exfiltration",
+        "T1567.001"
+      ],
+      "enabled": true,
+      "desc": "git added or repointed a remote, git pushed straight to a URL instead of a configured remote, or the GitHub CLI created a gist or a repository. Pushing a working copy to a repository the user does not own copies the whole history, including secrets deleted from the current files."
+    }
+  ]
+}

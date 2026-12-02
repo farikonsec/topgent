@@ -4,6 +4,35 @@ Notable changes per release. Format follows [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
+### Added
+
+#### Blocking (Linux)
+- Rules can refuse an action before it happens, instead of only reporting it, when an agent run is behind it. Off by default; switched on per rule in Settings, which asks first, or with `topgent detection block <rule>`. The same action from outside an agent is not affected.
+- Tunnels and remote access tools: the program is refused before it runs.
+- Offensive tools: any catalogued tool is refused, renamed copies included, identified from the file being executed.
+- Kernel tampering: loading a kernel module (`insmod`, `modprobe`, renamed copies, `init_module`) or an eBPF program is refused in the kernel through BPF-LSM programs that check the caller's ancestry. Needs BPF-LSM active.
+- New helper `topgent-guard` (needs `cap_sys_admin`). It runs only while a rule is set to refuse, answers allow on any error of its own, and exits when Topgent stops.
+
+#### Incidents
+- Exfiltration and command and control: an agent starts a program that names a paste or file-drop site, a webhook or chat bot API, an out-of-band interaction service, a tunnel (ngrok, cloudflared tunnel, chisel, frp, `ssh -R` and others) or a remote access tool. Programs that only read text, shells and agent CLIs are excluded; the program they start is checked on its own.
+- Archive then upload, push to a new git remote or gist, and DNS tunnelling (many names under one domain within a minute, or a long encoded-looking label).
+- Offensive tools are identified against a catalog of 226 tools built from Kali's tool metapackages: by what the program contains (Go module path, embedded strings), then its install path, then its name. Cards say which evidence a match rests on and how strong it is, with the category's ATT&CK ids. A script run by an interpreter is identified by the script (Linux).
+- On macOS and Windows, offensive tools are identified by content as well: the program path each sweep lists is kept in memory for the session, and a Windows name such as `NMAP.EXE` matches the catalog's `nmap`. Topgent's own programs, which carry the catalog, are not taken for a tool.
+- Kernel Tampering: an agent loads a kernel module or an eBPF program.
+- Host Integrity: the module list and sysfs disagree, a listing, socket or packet function is hooked through ftrace, the kernel taint flag changes, a process poses as a kernel thread, a process is hidden from the process list, or a sensor stops reporting Topgent's own test process (a canary started every minute).
+
+#### Rule settings
+- Settings > Detection rules and `topgent detection` list every incident rule. A rule can be switched off (it still runs; its incidents are muted, listed apart and do not notify), its thresholds moved within the range its data file declares, and behaviour-rule incidents given allow entries of at least 4 characters.
+- Incident cards have "Switch rule off" and "Switch rule on" actions.
+- The report carries `detection_rules`, `guard` and `self_test`; incidents carry `muted` and `blocked`.
+
+### Changed
+- Linux packet capture reads the question in outgoing DNS queries (name and type only), and the consent dialog says so. Questions are tied to the agent run whose process addressed that resolver.
+- `topgent doctor` reports `exec_guard`, `kernel_guard` and `self_test`, and names `kernel.perf_event_paranoid` and the fix when it stops the eBPF probe from attaching.
+- `ARCHITECTURE.md` describes the crates, the data flow, the privilege boundary and where detection data lives.
+
 ## [0.6.1] - 2026-11-25
 
 ### Fixed

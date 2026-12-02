@@ -8,7 +8,7 @@
 //! Drawn natively rather than in a webview. A browser engine embedded to render
 //! a security tool's output is a large attack surface for no benefit, and on
 //! Linux it pulls in a webkit2gtk stack whose Rust bindings ended in 2024 with
-//! thirteen open advisories. See `docs/INTERFACE-REWRITE-PLAN.md`.
+//! thirteen open advisories. See `docs/archive/INTERFACE-REWRITE-PLAN.md`.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -23,6 +23,7 @@ pub mod brand;
 mod capture;
 pub mod clock;
 pub mod compact;
+pub mod detection;
 pub mod divider;
 pub mod glyph;
 pub mod incidents;
@@ -150,6 +151,9 @@ enum Overlay {
 }
 
 /// Everything the window draws from.
+// Each flag is an independent view toggle; folding them into an enum would
+// make states that can coexist mutually exclusive.
+#[allow(clippy::struct_excessive_bools)]
 pub struct App {
     /// The most recent report, or `None` before the first sweep returns.
     report: Option<report::Report>,
@@ -168,6 +172,14 @@ pub struct App {
     /// Incidents whose evidence is open, by id. Held here so a sweep that
     /// redraws the page does not close what someone is reading.
     evidence_open: std::collections::BTreeSet<String>,
+    /// The rule whose thresholds are open in Settings.
+    open_rule: Option<String>,
+    /// The rule whose Block switch is waiting for confirmation.
+    confirm_block: Option<String>,
+    /// Whether the Incidents page lists muted incidents.
+    show_muted: bool,
+    /// The allow entry being typed in Settings.
+    allow_draft: String,
     /// What the agent list is filtered to.
     filter: String,
     /// Which agents the list is showing.
@@ -355,6 +367,28 @@ pub enum Message {
     AddRule,
     /// A rule should be removed.
     RemoveRule(usize),
+    /// An incident rule should be switched on (`true`) or off on this host.
+    SetDetectionRule(String, bool),
+    /// One threshold of one rule should change; `None` restores its default.
+    SetDetectionThreshold(String, String, Option<u64>),
+    /// A rule should go back to its shipped defaults.
+    ResetDetectionRule(String),
+    /// The rule whose thresholds are shown in Settings, or none.
+    OpenDetectionRule(Option<String>),
+    /// Muted incidents should be shown or hidden.
+    ToggleMuted,
+    /// A rule should refuse (`true`) or allow its programs before they run.
+    SetDetectionBlock(String, bool),
+    /// Turning Block on was asked for; show the confirmation.
+    AskDetectionBlock(String),
+    /// The confirmation was dismissed.
+    CancelDetectionBlock,
+    /// The allow-entry box in Settings changed.
+    AllowDraft(String),
+    /// The allow-entry box should be added to a rule.
+    AddDetectionAllow(String),
+    /// An allow entry should be removed from a rule.
+    RemoveDetectionAllow(String, String),
     /// An asset's disposition was chosen.
     SetDisposition(String, &'static str),
     /// A rule change returned.
@@ -471,6 +505,10 @@ impl App {
             tab: settings.tab,
             program: None,
             evidence_open: std::collections::BTreeSet::new(),
+            open_rule: None,
+            confirm_block: None,
+            show_muted: false,
+            allow_draft: String::new(),
             filter: String::new(),
             scope: agents::Scope::default(),
             inspecting: false,
@@ -857,7 +895,39 @@ impl App {
             | Message::RuleSeverity(_)
             | Message::AddRule
             | Message::RemoveRule(_)
+            | Message::SetDetectionRule(..)
+            | Message::SetDetectionThreshold(..)
+            | Message::SetDetectionBlock(..)
+            | Message::ResetDetectionRule(_)
             | Message::SetDisposition(..) => self.policy(message),
+            Message::AskDetectionBlock(id) => {
+                self.confirm_block = Some(id);
+                Task::none()
+            }
+            Message::CancelDetectionBlock => {
+                self.confirm_block = None;
+                Task::none()
+            }
+            Message::OpenDetectionRule(id) => {
+                self.open_rule = id;
+                Task::none()
+            }
+            Message::ToggleMuted => {
+                self.show_muted = !self.show_muted;
+                Task::none()
+            }
+            Message::AllowDraft(text) => {
+                self.allow_draft = text;
+                Task::none()
+            }
+            Message::AddDetectionAllow(id) => {
+                let entry = std::mem::take(&mut self.allow_draft);
+                Task::perform(report::add_detection_allow(id, entry), Message::RuleChanged)
+            }
+            Message::RemoveDetectionAllow(id, entry) => Task::perform(
+                report::remove_detection_allow(id, entry),
+                Message::RuleChanged,
+            ),
             Message::Open(_) | Message::Copy(_) | Message::Reveal(_) => self.hand_off(message),
             Message::Export(redacted) => {
                 self.overlay = Overlay::None;
@@ -1127,9 +1197,17 @@ impl App {
         let body: Element<'a, Message> = match self.workspace.panel() {
             Some(panel) => panels::view(panel, report, None, &self.tables, &self.draft, s),
             None if matches!(self.workspace, Workspace::Incidents) => {
-                incidents::page(report, &self.evidence_open, s)
+                incidents::page(report, &self.evidence_open, self.show_muted, s)
             }
-            None => settings::page(self.settings, &self.saved_sessions, s),
+            None => settings::page(
+                self.settings,
+                &self.saved_sessions,
+                Some(&report.detection_rules),
+                self.open_rule.as_deref(),
+                self.confirm_block.as_deref(),
+                &self.allow_draft,
+                s,
+            ),
         };
 
         column![
@@ -1326,6 +1404,21 @@ impl App {
             }
             Message::RemoveRule(index) => {
                 Task::perform(report::remove_rule(index), Message::RuleChanged)
+            }
+            Message::SetDetectionRule(id, enabled) => Task::perform(
+                report::set_detection_rule(id, enabled),
+                Message::RuleChanged,
+            ),
+            Message::SetDetectionThreshold(id, name, value) => Task::perform(
+                report::set_detection_threshold(id, name, value),
+                Message::RuleChanged,
+            ),
+            Message::SetDetectionBlock(id, block) => {
+                self.confirm_block = None;
+                Task::perform(report::set_detection_block(id, block), Message::RuleChanged)
+            }
+            Message::ResetDetectionRule(id) => {
+                Task::perform(report::reset_detection_rule(id), Message::RuleChanged)
             }
             Message::SetDisposition(id, disposition) => Task::perform(
                 report::set_asset_disposition(id, disposition),

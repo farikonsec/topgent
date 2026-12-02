@@ -12,6 +12,12 @@
     "destroyed_files": "Files the run read and then deleted or renamed to another name, within the window, that fire on their own (50). Only files it read first count, so clearing a build folder or switching a git branch, which delete without reading, do not.",
     "rewritten_files": "Files the run read and then reopened for writing with truncation (50). A formatter does exactly this, so it fires only when the run also ran an encryption program."
   },
+  "thresholds_bounds": {
+    "window_ms": [60000, 3600000],
+    "destroyed_files": [10, 1000],
+    "rewritten_files": [10, 1000]
+  },
+  "thresholds_bounds_explained": "The range an operator may move each threshold to on this host, from Settings > Detection rules. Outside it the rule would stop meaning what its card says, and a value written to the settings file by another program is clamped into it.",
   "card": {
     "kind": "files_destroyed",
     "name": "Files Encrypted or Destroyed",

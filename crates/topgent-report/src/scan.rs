@@ -187,10 +187,8 @@ fn all_incidents(
         .cloned()
         .unwrap_or_default();
     rows.extend(crate::rule_incidents::derive(&findings, &family_of));
-    let processes: Vec<Value> = processes.as_array().cloned().unwrap_or_default();
-    let is_tool = |name: &str| {
-        topgent_policy::signals::builtin().is_ok_and(|signals| signals.is_offensive_tool(name))
-    };
+    let mut processes: Vec<Value> = processes.as_array().cloned().unwrap_or_default();
+    processes.extend(crate::rules::blocked_tool_rows(&findings));
     let agent = |pid: u32, started: u64| {
         let family = family_of(pid, started);
         let name = family
@@ -198,13 +196,23 @@ fn all_incidents(
             .map_or_else(|| format!("PID {pid}"), crate::tool_incidents::product_name);
         (name, family)
     };
-    rows.extend(crate::tool_incidents::derive(&processes, &is_tool, &agent));
+    rows.extend(crate::tool_incidents::derive(
+        &processes,
+        &crate::tool_incidents::identify_process,
+        &agent,
+    ));
     rows.sort_by_key(|r| {
         std::cmp::Reverse(r.get("first_seen").and_then(Value::as_u64).unwrap_or(0))
     });
     Value::Array(rows)
 }
 
+/// How far apart, in milliseconds, a captured DNS question and the kernel's
+/// record of a process addressing that resolver may be and still be joined.
+const DNS_JOIN_MS: u64 = 1_500;
+
+// Each argument is one thing the sweep hands the incident rules.
+#[allow(clippy::too_many_arguments)]
 fn incidents_for(
     journal: &Journal,
     journal_error: &mut Option<String>,
@@ -213,6 +221,7 @@ fn incidents_for(
     live: &[topgent_core::graph::Agent],
     ended: &[Value],
     boot: &str,
+    tuning: &crate::incidents::tuning::Tuning,
 ) -> Value {
     let catalogue = topgent_collect::signatures::builtin().ok();
     let display = |family: Option<&str>, exe: Option<&str>| -> String {
@@ -270,6 +279,7 @@ fn incidents_for(
         &|actors| topgent_collect::observed::tally::tools_for(actors),
         &crate::honeytoken::Manifest::load(),
         boot,
+        tuning,
     );
     if history != saved
         && let Err(e) = journal.save_incident_history(&history)
@@ -335,12 +345,60 @@ pub fn report_from_sweep(
         journal_error = Some(e.to_string());
         json!({})
     });
-    let mut behaviour_findings = crate::behaviour::evaluate_sweep(result, &lineage);
+    let tuning = crate::incidents::tuning::Tuning::from_policy(&policy);
+    let mut behaviour_findings = crate::behaviour::evaluate_sweep(result, &lineage, &policy);
+    let dns_calls = result
+        .syscall_events
+        .iter()
+        .filter(|c| {
+            matches!(
+                c.event.syscall,
+                "connect" | "sendto" | "sendmsg" | "sendmmsg"
+            )
+        })
+        .filter_map(|c| {
+            let a = c.event.sockaddr.as_ref().filter(|a| a.port == 53)?;
+            Some((a.host.clone(), c.event.pid, c.event.at, c.lineage_at.0))
+        })
+        .collect();
+    behaviour_findings.extend(crate::behaviour::dns::sweep(
+        &result.facts,
+        dns_calls,
+        &tuning.dns,
+        DNS_JOIN_MS,
+        &|pid, started| {
+            keys.iter()
+                .any(|k| k.pid == pid && k.started_at.0 == started)
+        },
+        &|pid, at| {
+            topgent_core::attributed::attribute(&lineage, &keys, pid, topgent_facts::UnixMillis(at))
+                .map(|found| (found.agent.pid, found.agent.started_at.0))
+        },
+    ));
     behaviour_findings.extend(crate::behaviour::temporal::correlate(
         &action_history,
         &policy.sensitive,
         std::env::var("HOME").ok().as_deref(),
     ));
+    behaviour_findings.extend(crate::behaviour::temporal::archive_then_send(
+        &action_history,
+        &crate::behaviour::argv_of,
+    ));
+    behaviour_findings.extend(crate::behaviour::archive_uploads(result, &lineage, &keys));
+    // Tell the guard which agent runs exist and what to refuse, and turn what
+    // it refused since the last sweep into findings for those incidents.
+    topgent_collect::guard::update(
+        &keys.iter().map(|k| k.pid).collect::<Vec<_>>(),
+        &crate::rules::block_rules(&policy),
+        crate::rules::kernel_guard(&policy),
+    );
+    behaviour_findings.extend(crate::rules::tamper_findings(
+        &topgent_collect::guard::take_tamper(),
+        &keys,
+    ));
+    let denials = topgent_collect::guard::take_denials();
+    behaviour_findings.extend(crate::rules::denial_findings(&denials, &keys));
+    behaviour_findings.extend(crate::rules::offensive_findings(&denials, &keys));
     let behaviour_history = crate::behaviour::findings::project(
         &prior_findings,
         behaviour_findings,
@@ -420,17 +478,53 @@ pub fn report_from_sweep(
         &inventory_agents,
         &ended.agents,
         boot.trim(),
+        &tuning,
     );
     let behaviour_catalogue = crate::behaviour::catalogue_json();
     let incident_kinds = crate::rule_incidents::kinds_json(&behaviour_catalogue);
     let process_history = crate::lineage::history_json(&lineage, &inventory_agents, &ended_roots);
-    let incidents = all_incidents(
+    crate::tool_incidents::note_paths(&result.processes);
+    let mut incidents = all_incidents(
         &incident_history,
         &behaviour_history,
         &process_history,
         &inventory_agents,
         &ended.agents,
     );
+    // Self-test: the feed and the listing must both report Topgent's own
+    // canary process. Only where a kernel process feed exists.
+    if cfg!(target_os = "linux") {
+        topgent_collect::canary::tick(
+            generated_at,
+            &result
+                .process_events
+                .iter()
+                .map(|e| e.pid)
+                .collect::<Vec<_>>(),
+            &result.processes.iter().map(|p| p.pid).collect::<Vec<_>>(),
+            &topgent_collect::canary::launch,
+        );
+    }
+    if let (Some(rows), Some(card)) = (
+        incidents.as_array_mut(),
+        crate::host_integrity::card(
+            &topgent_collect::integrity::changes()
+                .map(|(c, _)| c)
+                .unwrap_or_default(),
+            &topgent_collect::integrity::masquerades(
+                &result.processes.iter().map(|p| p.pid).collect::<Vec<_>>(),
+            ),
+            &crate::host_integrity::hidden_from_listing(
+                &lineage,
+                &crate::host_integrity::proc_answers,
+            ),
+            &topgent_collect::canary::status().0,
+            generated_at,
+        ),
+    ) {
+        rows.insert(0, card);
+    }
+    crate::rules::mute(&mut incidents, &policy);
     let mut report = json!({
         "contract_version": topgent_export::REPORT_CONTRACT_VERSION,
         "version": version(),
@@ -537,7 +631,7 @@ pub fn report_from_sweep(
         // The plain-language incidents, newest first, and whether this host
         // can observe what they need.
         "incidents": incidents,
-        "incident_coverage": crate::incidents::coverage(topgent_collect::observed::sensor_delivers()),
+        "incident_coverage": crate::incidents::coverage(topgent_collect::observed::sensor_delivers(), &tuning),
         "agent_flows": incident_history.get("flows"),
         "behaviour": {
             "catalogue": behaviour_catalogue,
@@ -561,6 +655,30 @@ pub fn report_from_sweep(
     // Outside the literal: one more key there passes the macro's recursion limit.
     if let Some(object) = report.as_object_mut() {
         object.insert("incident_kinds".into(), incident_kinds);
+        object.insert(
+            "detection_rules".into(),
+            crate::rules::catalogue_json(&policy),
+        );
+        let (canary_findings, canaries) = topgent_collect::canary::status();
+        object.insert(
+            "self_test".into(),
+            json!({
+                "canaries_judged": canaries,
+                "findings": canary_findings.iter().map(|f| f.describe()).collect::<Vec<_>>(),
+            }),
+        );
+        let guard = topgent_collect::guard::health();
+        object.insert(
+            "guard".into(),
+            json!({
+                "state": guard.state,
+                "detail": guard.detail,
+                "asked": guard.asked,
+                "denied": guard.denied,
+                "kernel": guard.kernel,
+                "kernel_detail": guard.kernel_detail,
+            }),
+        );
     }
     report
 }

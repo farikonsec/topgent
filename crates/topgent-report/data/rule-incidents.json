@@ -152,6 +152,170 @@
         "Check the Files tab for this agent: what it read and where its data went afterwards.",
         "Rotate any credential named here if the agent also sent data out."
       ]
+    },
+    {
+      "id": "exfil_paste",
+      "name": "Upload to Paste Site",
+      "severity": "critical",
+      "verb": "sent data to a paste or file-drop site",
+      "rules": [
+        "Data Sent to Paste or File-Drop Site"
+      ],
+      "why": [
+        "The agent started a program with a paste or anonymous file-drop site in its command line.",
+        "These sites take an upload with no account and return a public link, so anything sent there can be read by whoever has the link."
+      ],
+      "actions": [
+        "Stop the agent and check what task it was given.",
+        "Check which files the agent read before this; assume their contents are now public.",
+        "Rotate any credential that was in those files."
+      ]
+    },
+    {
+      "id": "exfil_webhook",
+      "name": "Upload to Webhook",
+      "severity": "critical",
+      "verb": "sent data to a webhook or bot API",
+      "rules": [
+        "Data Sent to Webhook or Bot API"
+      ],
+      "why": [
+        "The agent started a program with a webhook collector or a chat bot API in its command line.",
+        "A webhook accepts data from anyone who has its URL. Discord, Slack and Telegram webhooks are common drop boxes for stolen data."
+      ],
+      "actions": [
+        "Stop the agent and check what task it was given.",
+        "If the webhook is not one you set up, assume what was sent is in someone else's hands.",
+        "Rotate any credential the agent could read."
+      ]
+    },
+    {
+      "id": "exfil_oob",
+      "name": "Out-of-Band Callback",
+      "severity": "high",
+      "verb": "contacted an out-of-band interaction service",
+      "rules": [
+        "Out-of-Band Interaction Service Contacted"
+      ],
+      "why": [
+        "The agent started a program that names an interaction service such as interactsh, Burp Collaborator or a DNS log site.",
+        "Testers use these to confirm blind vulnerabilities. The same lookup can carry data out inside a hostname."
+      ],
+      "actions": [
+        "Check whether the agent was asked to run a security test.",
+        "If not, stop it and check its prompt and the files it read."
+      ]
+    },
+    {
+      "id": "tunnel_started",
+      "name": "Tunnel Opened",
+      "severity": "critical",
+      "verb": "opened a tunnel to the internet",
+      "rules": [
+        "Tunnel or Reverse Forward Started"
+      ],
+      "why": [
+        "The agent started a tunnel tool, or ssh with a remote port forward.",
+        "A tunnel publishes a port on this machine to the internet, or gives someone outside a way back in through the firewall."
+      ],
+      "actions": [
+        "Stop the tunnel process and the agent.",
+        "Check which local port was exposed and what was listening on it.",
+        "Check for new connections into this machine since the time shown."
+      ]
+    },
+    {
+      "id": "remote_access_started",
+      "name": "Remote Access Tool",
+      "severity": "critical",
+      "verb": "started a remote access tool",
+      "rules": [
+        "Remote Access Tool Started"
+      ],
+      "why": [
+        "The agent started a remote desktop or remote management tool.",
+        "These give someone outside full control of the machine, and are a common way attackers keep access."
+      ],
+      "actions": [
+        "Stop the tool and the agent.",
+        "Check the tool's own logs for sessions and who connected.",
+        "Remove the tool if it was not installed on purpose."
+      ]
+    },
+    {
+      "id": "exfil_archive",
+      "name": "Archive Then Upload",
+      "severity": "critical",
+      "verb": "packed files into an archive and then uploaded",
+      "rules": [
+        "Archive Created Then Sent"
+      ],
+      "why": [
+        "The agent created an archive with tar, zip or 7z, then an upload program such as curl, scp or rsync connected out within five minutes.",
+        "Packing files first is how a large amount of data is moved in one request."
+      ],
+      "actions": [
+        "Stop the agent and check what task it was given.",
+        "Find the archive it created and check what is in it.",
+        "Check the destination the upload program connected to."
+      ]
+    },
+    {
+      "id": "exfil_repo_push",
+      "name": "Push to New Remote",
+      "severity": "high",
+      "verb": "pushed code to a new remote",
+      "rules": [
+        "Code Pushed to a New Remote"
+      ],
+      "why": [
+        "The agent added or changed a git remote, pushed straight to a URL, or created a gist or repository with the GitHub CLI.",
+        "A push copies the whole repository history, including secrets that were deleted from the current files."
+      ],
+      "actions": [
+        "Check the remote URL in the evidence; if it is not yours, treat the repository as published.",
+        "Rotate any secret that was ever committed to this repository.",
+        "Remove the remote with git remote remove if it was not meant to be there."
+      ]
+    },
+    {
+      "id": "c2_dns_tunnel",
+      "name": "DNS Tunnelling",
+      "severity": "critical",
+      "verb": "looked up names shaped like data sent over DNS",
+      "rules": [
+        "DNS Tunnelling Pattern"
+      ],
+      "why": [
+        "The agent asked for many different names under one domain within a minute, or for a name with a long encoded-looking label.",
+        "DNS tunnels carry data out, or commands in, inside the names being looked up. Most firewalls let DNS through."
+      ],
+      "actions": [
+        "Stop the agent and check what task it was given.",
+        "Look up the domain in the evidence; block it at the resolver if it is not one you use.",
+        "Check which files the agent read before the lookups."
+      ]
+    },
+    {
+      "id": "kernel_tampering",
+      "name": "Kernel Tampering",
+      "severity": "critical",
+      "verb": "tried to load code into the kernel",
+      "rules": [
+        "Kernel Module Load Refused",
+        "eBPF Program Load Refused",
+        "Kernel Module Load by Agent",
+        "eBPF Program Load by Agent"
+      ],
+      "why": [
+        "The agent, or a program it started, tried to load a kernel module or an eBPF program.",
+        "Code in the kernel can hide processes, files, connections and Topgent's own sensors from everything on this machine. Rootkits arrive this way."
+      ],
+      "actions": [
+        "Stop the agent and find out what it was trying to install and why.",
+        "If a load got through, treat the host as compromised: check lsmod and bpftool prog list from a trusted boot.",
+        "Remove sudo rights from the agent's account if it does not need them."
+      ]
     }
   ],
   "limits": [

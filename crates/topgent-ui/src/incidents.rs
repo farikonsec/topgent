@@ -22,6 +22,7 @@ use crate::theme::{self, Region, Style, size, space};
 pub fn page<'a>(
     report: &'a Report,
     open: &std::collections::BTreeSet<String>,
+    show_muted: bool,
     s: Style,
 ) -> Element<'a, Message> {
     let p = s.palette;
@@ -56,11 +57,44 @@ pub fn page<'a>(
             body = body.push(card(report, incident, open.contains(&incident.id), s));
         }
     }
+    if !report.muted_incidents.is_empty() {
+        body = body.push(muted_line(report.muted_incidents.len(), show_muted, s));
+        if show_muted {
+            for incident in &report.muted_incidents {
+                body = body.push(card(report, incident, open.contains(&incident.id), s));
+            }
+        }
+    }
 
     scrollable(body.padding([0.0, s.pad(space::TIGHT)]))
         .width(Length::Fill)
         .height(Length::Fill)
         .into()
+}
+
+/// One line under the open incidents: how many are muted, with a control
+/// to list them.
+fn muted_line<'a>(n: usize, shown: bool, s: Style) -> Element<'a, Message> {
+    let p = s.palette;
+    let words = if n == 1 {
+        "1 muted incident from a switched-off rule.".to_owned()
+    } else {
+        format!("{n} muted incidents from switched-off rules.")
+    };
+    row![
+        text(words).size(s.type_size(size::READING)).color(p.muted),
+        iced::widget::space().width(Length::Fill),
+        button(
+            text(if shown { "Hide muted" } else { "Show muted" })
+                .size(s.type_size(size::BODY))
+                .color(p.muted),
+        )
+        .on_press(Message::ToggleMuted)
+        .padding([s.pad(space::TIGHT), s.pad(space::SNUG)])
+        .style(|_, _| button::Style::default()),
+    ]
+    .align_y(iced::Alignment::Center)
+    .into()
 }
 
 fn tone(severity: &str) -> Tone {
@@ -159,6 +193,9 @@ fn card<'a>(
     }
     if let Some(pid) = incident.process_pid {
         meta.push(format!("PID {pid}"));
+    }
+    if incident.muted {
+        meta.push("muted".to_owned());
     }
     let kind = if incident.name.is_empty() {
         "Incident".to_owned()
@@ -280,6 +317,19 @@ fn card<'a>(
                 Message::ShowProcess(incident.agent.pid, pid),
             ));
         }
+    }
+    if !incident.kind.is_empty() {
+        foot = foot.push(if incident.muted {
+            control(
+                "Switch rule on",
+                Message::SetDetectionRule(incident.kind.clone(), true),
+            )
+        } else {
+            control(
+                "Switch rule off",
+                Message::SetDetectionRule(incident.kind.clone(), false),
+            )
+        });
     }
     foot = foot.push(iced::widget::space().width(Length::Fill)).push(
         button(

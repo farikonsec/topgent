@@ -25,6 +25,9 @@ permissions:
 jobs:
   fuzz:
     name: ${{ matrix.target }}
+    # Twenty targets cost an hour of minutes. A private repository runs them
+    # only when started by hand; the public one runs them on every push.
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -55,6 +58,9 @@ jobs:
           - session_file
           # Packet capture: frame headers, the helper's output, the kernel
           # socket tables and this host's own addresses.
+          - dns
+          - tamper_record
+          - integrity
           - packet
           - handoff
           - proc_net

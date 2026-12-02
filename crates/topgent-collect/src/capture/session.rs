@@ -214,6 +214,15 @@ fn run(
             pid = owner_of(&owners, icmp, observed.protocol, observed.local_port);
         }
         let mut guard = flows.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(question) = &observed.dns {
+            guard.query(super::flows::Query {
+                pid: pid.map(|owner| owner.pid),
+                resolver: observed.peer,
+                name: question.name.clone(),
+                qtype: question.qtype,
+                at: clock.now(),
+            });
+        }
         let Some(owner) = pid else {
             guard.unattributed();
             continue;

@@ -7,7 +7,7 @@ Current capability and planned work. Entries are marked complete only after veri
 | | macOS | Windows | Linux |
 |---|:---:|:---:|:---:|
 | Command-line tool | ✓ | ✓ | ✓ |
-| Desktop application | ✓ unsigned | ✓ unsigned | planned |
+| Desktop application | ✓ unsigned | ✓ unsigned | ✓ |
 | Agent and asset inventory | ✓ | ✓ | ✓ |
 | Declared, observed, and reachable access | ✓ | ✓ | ✓ |
 | Risk factors, blast radius, event journal | ✓ | ✓ | ✓ |
@@ -16,8 +16,12 @@ Current capability and planned work. Entries are marked complete only after veri
 | CycloneDX AI-BOM and CI policy check | ✓ | ✓ | ✓ |
 | Filesystem events | | ✓ | ✓ |
 | Connection lifecycle and DNS | | partial | ✓ |
+| Offensive tool incidents | ✓ | ✓ | ✓ |
+| Exfiltration, C2 and behaviour-rule incidents | | | ✓ (eBPF) |
+| Blocking before an action runs | | | ✓ (fanotify, BPF-LSM) |
+| Kernel tamper detection | | | ✓ |
 
-Version 0.1.0 targets Apple silicon and Intel on macOS, x86-64 and ARM64 on Windows, and x86-64 on Linux. Additional architectures are added after verification on a host of that architecture.
+Builds target Apple silicon and Intel on macOS, x86-64 and ARM64 on Windows, and x86-64 and ARM64 on Linux. Additional architectures are added after verification on a host of that architecture.
 
 ## Next
 
@@ -34,7 +38,7 @@ Version 0.1.0 targets Apple silicon and Intel on macOS, x86-64 and ARM64 on Wind
 
 - **Package manager distribution.** Homebrew, `.deb`, and winget.
 
-- **`ARCHITECTURE.md`.** A description of the fact vocabulary, the fold, and the projection, for readers modifying the core.
+- **Exfiltration and C2 incidents on macOS and Windows.** These rules read program arguments, which only the Linux sensor records today.
 
 ## Requires a privileged sensor
 
@@ -42,9 +46,8 @@ Topgent runs unprivileged. The following are unavailable at that privilege level
 
 | Capability | Constraint |
 |---|---|
-| Pre-execution blocking on macOS and Windows | No interception point exists at this privilege level. Linux supports it through fanotify with a privileged helper, which is not implemented. |
+| Pre-execution blocking on macOS and Windows | No interception point exists at this privilege level. Linux supports it through fanotify and BPF-LSM with the `topgent-guard` helper. |
 | Completed-connection duration on Windows | The Security log records no teardown event. Only the kernel network provider records one. |
-| DNS query names on Linux | Linux Audit does not expose the queried name as a structured field. |
 | Per-extension attribution in a shared editor process | No unprivileged sensor distinguishes concurrent extensions within one process. |
 
 ## Out of scope

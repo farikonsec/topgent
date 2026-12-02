@@ -154,6 +154,7 @@ fn subcommand(args: &[String]) -> Option<i32> {
         "export" => Some(commands::export::export_command(args)),
         "policy" => Some(commands::policy::policy_command(args)),
         "rule" => Some(commands::rule::rule_command(args)),
+        "detection" => Some(commands::detection::detection_command(args)),
         "honeytoken" => Some(commands::honeytoken::honeytoken_command(args)),
         "asset" => Some(commands::asset::asset_command(args)),
         "context" => Some(commands::context::context_command(args)),

@@ -34,6 +34,7 @@ pub mod health;
 pub mod item;
 pub mod lint;
 pub mod locations;
+pub mod rules;
 pub mod signals;
 
 pub use catalogue::Maturity;
@@ -44,6 +45,7 @@ pub use item::{
     Flag, Item, ItemCondition, ItemKind, Number, NumberList, Placeholder, Template, TemplateError,
 };
 pub use lint::{Warning, WarningCode};
+pub use rules::{RuleSetting, RuleSettings};
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -342,6 +344,10 @@ pub struct Policy {
     /// Findings the operator has accepted, each scoped and dated.
     #[serde(default)]
     pub exceptions: Vec<Exception>,
+    /// Incident rules switched off or tuned on this host, by rule id.
+    /// See [`rules`] for why off means muted.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub rules: RuleSettings,
 }
 
 impl Default for Policy {
@@ -354,6 +360,7 @@ impl Default for Policy {
             assets: Vec::new(),
             semantic: SemanticSettings::default(),
             exceptions: Vec::new(),
+            rules: RuleSettings::new(),
         }
     }
 }

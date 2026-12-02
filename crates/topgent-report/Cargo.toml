@@ -10,6 +10,7 @@ repository.workspace = true
 build = "build.rs"
 
 [dependencies]
+topgent-toolid = { path = "../topgent-toolid" }
 topgent-behaviour = { path = "../topgent-behaviour" }
 topgent-core = { path = "../topgent-core" }
 topgent-policy = { path = "../topgent-policy" }

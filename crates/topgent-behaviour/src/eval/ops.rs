@@ -26,6 +26,12 @@ pub(super) fn compare(field: &str, text: &str, bytes: &[u8], op: Op, value: &Ope
                 .any(|element| items.iter().any(|item| item.text() == element))
         }
         Op::PMatch => items.iter().any(|item| under(actual, item.text())),
+        // A list after a substring operator means any item. Upstream rules
+        // never write this (their engine rejects it); Topgent's own rules use
+        // it to keep host lists in one place.
+        Op::Contains | Op::IContains | Op::StartsWith | Op::EndsWith => items
+            .iter()
+            .any(|item| single(actual, bytes, op, item.text())),
         _ => match items {
             [item] => single(actual, bytes, op, item.text()),
             _ => false,

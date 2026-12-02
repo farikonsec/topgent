@@ -90,7 +90,7 @@ pub(crate) fn run(note: String) -> ExitCode {
                 forget(&mut known, pid);
             }
         }
-        if !out.health(sequence.lost(), overflows) || !out.flush() {
+        if !out.integrity() || !out.health(sequence.lost(), overflows) || !out.flush() {
             return ExitCode::SUCCESS;
         }
     }

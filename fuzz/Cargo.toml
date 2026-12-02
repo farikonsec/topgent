@@ -125,6 +125,24 @@ test = false
 doc = false
 
 [[bin]]
+name = "integrity"
+path = "fuzz_targets/integrity.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "tamper_record"
+path = "fuzz_targets/tamper_record.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "dns"
+path = "fuzz_targets/dns.rs"
+test = false
+doc = false
+
+[[bin]]
 name = "packet"
 path = "fuzz_targets/packet.rs"
 test = false

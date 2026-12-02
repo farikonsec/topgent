@@ -460,6 +460,119 @@ pub fn set_asset_disposition(
     }
 }
 
+/// Switch one incident rule on or off on this host.
+///
+/// Off mutes the rule's incidents; the rule keeps running. See
+/// `topgent_policy::rules` for why.
+#[must_use]
+pub fn set_detection_rule(id: &str, enabled: bool) -> Value {
+    if !crate::rules::known(id) {
+        return json!({ "ok": false, "message": format!("no rule named {id}") });
+    }
+    let mut policy = match editable_policy() {
+        Ok(policy) => policy,
+        Err(refusal) => return refusal,
+    };
+    policy.set_rule_enabled(id, enabled);
+    match policy.save() {
+        Ok(()) => json!({ "ok": true }),
+        Err(e) => json!({ "ok": false, "message": e.to_string() }),
+    }
+}
+
+/// Set one threshold of one rule, clamped into the range its data file
+/// allows. `None` returns it to the shipped default.
+#[must_use]
+pub fn set_detection_threshold(id: &str, name: &str, value: Option<u64>) -> Value {
+    let Some((min, max)) = crate::incidents::tuning::bounds(id, name) else {
+        return json!({ "ok": false, "message": format!("{id} has no threshold named {name}") });
+    };
+    let mut policy = match editable_policy() {
+        Ok(policy) => policy,
+        Err(refusal) => return refusal,
+    };
+    let value = value.map(|v| v.clamp(min, max));
+    policy.set_rule_tunable(id, name, value);
+    match policy.save() {
+        Ok(()) => json!({ "ok": true, "value": value }),
+        Err(e) => json!({ "ok": false, "message": e.to_string() }),
+    }
+}
+
+/// Add an allow entry to a behaviour-rule incident: a match whose command
+/// line or path contains it stays a finding and raises no incident.
+#[must_use]
+pub fn add_detection_allow(id: &str, entry: &str) -> Value {
+    if !crate::rules::allowable(id) {
+        return json!({ "ok": false, "message": format!("{id} has no allow list") });
+    }
+    let mut policy = match editable_policy() {
+        Ok(policy) => policy,
+        Err(refusal) => return refusal,
+    };
+    if !policy.add_rule_allow(id, entry) {
+        return json!({
+            "ok": false,
+            "message": format!(
+                "not added: an entry needs at least {} characters and must not be listed already",
+                topgent_policy::rules::MIN_ALLOW_LEN
+            ),
+        });
+    }
+    match policy.save() {
+        Ok(()) => json!({ "ok": true }),
+        Err(e) => json!({ "ok": false, "message": e.to_string() }),
+    }
+}
+
+/// Remove an allow entry from a rule.
+#[must_use]
+pub fn remove_detection_allow(id: &str, entry: &str) -> Value {
+    let mut policy = match editable_policy() {
+        Ok(policy) => policy,
+        Err(refusal) => return refusal,
+    };
+    if !policy.remove_rule_allow(id, entry) {
+        return json!({ "ok": false, "message": format!("{id} has no allow entry {entry}") });
+    }
+    match policy.save() {
+        Ok(()) => json!({ "ok": true }),
+        Err(e) => json!({ "ok": false, "message": e.to_string() }),
+    }
+}
+
+/// Set whether a rule refuses its programs before they run, when an agent
+/// run starts them (Linux).
+#[must_use]
+pub fn set_detection_block(id: &str, block: bool) -> Value {
+    if !crate::rules::blockable(id) {
+        return json!({ "ok": false, "message": format!("{id} cannot block a program") });
+    }
+    let mut policy = match editable_policy() {
+        Ok(policy) => policy,
+        Err(refusal) => return refusal,
+    };
+    policy.set_rule_block(id, block);
+    match policy.save() {
+        Ok(()) => json!({ "ok": true }),
+        Err(e) => json!({ "ok": false, "message": e.to_string() }),
+    }
+}
+
+/// Return one rule to its shipped defaults: on, with shipped thresholds.
+#[must_use]
+pub fn reset_detection_rule(id: &str) -> Value {
+    let mut policy = match editable_policy() {
+        Ok(policy) => policy,
+        Err(refusal) => return refusal,
+    };
+    policy.reset_rule(id);
+    match policy.save() {
+        Ok(()) => json!({ "ok": true }),
+        Err(e) => json!({ "ok": false, "message": e.to_string() }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used)]

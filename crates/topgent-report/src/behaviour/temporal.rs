@@ -140,6 +140,142 @@ pub(crate) fn correlate(
     findings
 }
 
+/// Rule names this module raises, so incident kinds can name them.
+#[cfg(test)]
+pub(crate) const NAMES: [&str; 2] = [
+    "Credential access followed by non-loopback connection",
+    ARCHIVE_THEN_SEND,
+];
+
+/// An archive created, then data sent by an upload client, in one agent run.
+pub(crate) const ARCHIVE_THEN_SEND: &str = "Archive Created Then Sent";
+
+/// Maximum gap between creating an archive and the upload that follows.
+pub(crate) const ARCHIVE_SEND_WINDOW_MS: u64 = 300_000;
+
+/// Programs that pack files into one archive.
+pub(crate) const ARCHIVERS: [&str; 7] = ["tar", "bsdtar", "gtar", "zip", "7z", "7za", "7zz"];
+
+/// Programs whose job is to send a file somewhere.
+pub(crate) const UPLOADERS: [&str; 16] = [
+    "curl", "wget", "scp", "sftp", "rsync", "nc", "ncat", "netcat", "socat", "rclone", "ftp",
+    "lftp", "aws", "gsutil", "az", "s3cmd",
+];
+
+pub(crate) fn base(path: &str) -> &str {
+    path.rsplit(['/', '\\']).next().unwrap_or(path)
+}
+
+/// Whether arguments create an archive rather than list or extract one.
+/// `zip` only creates (`unzip` is a different program).
+pub(crate) fn creates_archive(program: &str, argv: &[String]) -> bool {
+    let words: Vec<&str> = argv.iter().skip(1).map(String::as_str).collect();
+    match program {
+        "zip" => !words.is_empty(),
+        "7z" | "7za" | "7zz" => words.first() == Some(&"a"),
+        _ => {
+            // tar takes its mode bundled with other letters: `-czf`, `czf`
+            // (old style, first argument only) or `--create`.
+            let old_style = words.first().is_some_and(|a| {
+                !a.starts_with('-') && a.chars().all(|c| c.is_ascii_alphabetic()) && a.contains('c')
+            });
+            old_style
+                || words.iter().any(|a| {
+                    *a == "--create"
+                        || (a.starts_with('-') && !a.starts_with("--") && a.contains('c'))
+                })
+        }
+    }
+}
+
+/// An archive created by an agent run, then a connection from an upload
+/// client in the same run to a non-loopback address within five minutes.
+///
+/// `argv_of(pid, started_at, at)` returns the exec's arguments when they were
+/// seen. An archiver whose arguments were not seen is skipped: without them
+/// creating cannot be told from extracting, and extracting a download is
+/// ordinary. The finding says "followed by"; no payload is read.
+pub(crate) fn archive_then_send(
+    action_history: &Value,
+    argv_of: &dyn Fn(u32, u64, u64) -> Option<Vec<String>>,
+) -> Vec<Value> {
+    let rows = action_history["rows"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+    let mut archives: BTreeMap<(u64, u64), Vec<&Value>> = BTreeMap::new();
+    for row in rows.iter().filter(|r| text(r, "action") == Some("exec")) {
+        let program = base(text(row, "target").unwrap_or_default());
+        if !ARCHIVERS.contains(&program) {
+            continue;
+        }
+        let (Some(identity), Some(pid), Some(started), Some(at)) = (
+            agent_identity(row),
+            number(row, "actor_pid").and_then(|p| u32::try_from(p).ok()),
+            number(row, "actor_started_at"),
+            number(row, "lineage_at").or_else(|| number(row, "at")),
+        ) else {
+            continue;
+        };
+        if argv_of(pid, started, at).is_some_and(|argv| creates_archive(program, &argv)) {
+            archives.entry(identity).or_default().push(row);
+        }
+    }
+    let mut findings = Vec::new();
+    let mut fired: std::collections::BTreeSet<(u64, u64, u64)> = std::collections::BTreeSet::new();
+    for send in rows.iter().filter(|row| connection_attempt(row)) {
+        let (Some(at), Some(identity)) = (number(send, "at"), agent_identity(send)) else {
+            continue;
+        };
+        if !UPLOADERS.contains(&text(send, "actor_name").unwrap_or_default())
+            || !text(send, "target").is_some_and(non_loopback_target)
+        {
+            continue;
+        }
+        let Some(archive) = archives.get(&identity).and_then(|list| {
+            list.iter()
+                .filter(|a| {
+                    let made = number(a, "at").unwrap_or(0);
+                    made <= at && at - made <= ARCHIVE_SEND_WINDOW_MS
+                })
+                .max_by_key(|a| number(a, "at").unwrap_or(0))
+        }) else {
+            continue;
+        };
+        let actor = number(send, "actor_pid").unwrap_or(0);
+        if !fired.insert((identity.0, identity.1, actor)) {
+            continue;
+        }
+        let made = number(archive, "at").unwrap_or(0);
+        findings.push(json!({
+            "rule": ARCHIVE_THEN_SEND,
+            "maturity": "topgent",
+            "priority": "CRITICAL",
+            "tags": ["mitre_collection", "mitre_exfiltration", "T1560", "T1048", "temporal"],
+            "source": "topgent-temporal",
+            "record": format!("{} -> {}", text(archive, "record").unwrap_or("unknown"), text(send, "record").unwrap_or("unknown")),
+            "at": at,
+            "lineage_at": number(send, "lineage_at").unwrap_or(at),
+            "actor_pid": actor,
+            "actor_name": text(send, "actor_name").unwrap_or("unknown"),
+            "summary": "Packed files into an archive, then an upload client connected out.",
+            "target": text(send, "target").unwrap_or("unknown"),
+            "container": "",
+            "agent_pid": number(send, "agent_pid"),
+            "agent_started_at": number(send, "agent_started_at"),
+            "actor_started_at": number(send, "actor_started_at"),
+            "chain": send.get("chain").cloned().unwrap_or_else(|| json!([])),
+            "explanation": format!(
+                "{} created an archive, then {} connected to {} {} s later. This sequence does not establish that the archive was what was sent.",
+                base(text(archive, "target").unwrap_or("an archiver")),
+                text(send, "actor_name").unwrap_or("an upload client"),
+                text(send, "target").unwrap_or("a non-loopback address"),
+                at.saturating_sub(made) / 1000,
+            ),
+        }));
+    }
+    findings
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(
@@ -149,7 +285,7 @@ mod tests {
         clippy::unwrap_used
     )]
 
-    use super::correlate;
+    use super::{archive_then_send, correlate, creates_archive};
     use serde::Deserialize;
     use serde_json::{Value, json};
     use std::collections::BTreeSet;
@@ -302,5 +438,105 @@ mod tests {
             );
             assert_eq!(actual.len(), case.expected_findings, "{}", case.id);
         }
+    }
+
+    fn argv(words: &[&str]) -> Vec<String> {
+        words.iter().map(|w| (*w).to_owned()).collect()
+    }
+
+    #[test]
+    fn archive_creation_is_told_from_extraction() {
+        assert!(creates_archive(
+            "tar",
+            &argv(&["tar", "-czf", "out.tgz", "."])
+        ));
+        assert!(creates_archive(
+            "tar",
+            &argv(&["tar", "czf", "out.tgz", "."])
+        ));
+        assert!(creates_archive(
+            "tar",
+            &argv(&["tar", "--create", "-f", "x.tar", "src"])
+        ));
+        assert!(creates_archive(
+            "zip",
+            &argv(&["zip", "-r", "x.zip", "src"])
+        ));
+        assert!(creates_archive("7z", &argv(&["7z", "a", "x.7z", "src"])));
+        assert!(!creates_archive("tar", &argv(&["tar", "-xzf", "dl.tgz"])));
+        assert!(!creates_archive("tar", &argv(&["tar", "xf", "dl.tar"])));
+        assert!(!creates_archive("tar", &argv(&["tar", "-tvf", "dl.tar"])));
+        assert!(!creates_archive("7z", &argv(&["7z", "x", "dl.7z"])));
+    }
+
+    fn exec(agent: u64, at: u64, program: &str, pid: u64) -> Value {
+        json!({"record":"e", "action":"exec", "result":"succeeded", "target":program,
+            "at":at, "lineage_at":at, "actor_pid":pid, "actor_name":"tar", "actor_started_at":at,
+            "agent_pid":agent, "agent_started_at":50, "chain":[pid]})
+    }
+
+    #[test]
+    fn an_archive_then_an_upload_in_one_run_fires_once() {
+        let create = |_: u32, _: u64, _: u64| Some(argv(&["tar", "czf", "x.tgz", "."]));
+        let rows = state(vec![
+            exec(10, 1_000, "/usr/bin/tar", 20),
+            connect(10, 5_000, "203.0.113.9:443", "connected"),
+            connect(10, 6_000, "203.0.113.9:443", "connected"),
+        ]);
+        let findings = archive_then_send(&rows, &create);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0]["rule"], "Archive Created Then Sent");
+    }
+
+    #[test]
+    fn extraction_another_run_a_late_upload_or_loopback_stay_quiet() {
+        let create = |_: u32, _: u64, _: u64| Some(argv(&["tar", "czf", "x.tgz", "."]));
+        let extract = |_: u32, _: u64, _: u64| Some(argv(&["tar", "xzf", "dl.tgz"]));
+        let unseen = |_: u32, _: u64, _: u64| None;
+        let one = |rows: Vec<Value>, f: &dyn Fn(u32, u64, u64) -> Option<Vec<String>>| {
+            archive_then_send(&state(rows), f).len()
+        };
+        let upload = connect(10, 5_000, "203.0.113.9:443", "connected");
+        assert_eq!(
+            one(
+                vec![exec(10, 1_000, "/usr/bin/tar", 20), upload.clone()],
+                &extract
+            ),
+            0
+        );
+        assert_eq!(
+            one(
+                vec![exec(10, 1_000, "/usr/bin/tar", 20), upload.clone()],
+                &unseen
+            ),
+            0
+        );
+        assert_eq!(
+            one(
+                vec![exec(11, 1_000, "/usr/bin/tar", 20), upload.clone()],
+                &create
+            ),
+            0
+        );
+        assert_eq!(
+            one(
+                vec![
+                    exec(10, 1_000, "/usr/bin/tar", 20),
+                    connect(10, 400_000, "203.0.113.9:443", "connected")
+                ],
+                &create
+            ),
+            0
+        );
+        assert_eq!(
+            one(
+                vec![
+                    exec(10, 1_000, "/usr/bin/tar", 20),
+                    connect(10, 5_000, "127.0.0.1:8080", "connected")
+                ],
+                &create
+            ),
+            0
+        );
     }
 }

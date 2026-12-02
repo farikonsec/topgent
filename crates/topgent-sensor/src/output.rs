@@ -14,6 +14,9 @@ use crate::line::add;
 
 /// How often a health line is written.
 const HEALTH_EVERY_MS: u64 = 1_000;
+/// How often a kernel integrity line is written
+/// (`topgent_collect::integrity`).
+const INTEGRITY_EVERY_MS: u64 = 5_000;
 
 pub(crate) struct Output {
     out: BufWriter<StdoutLock<'static>>,
@@ -21,6 +24,7 @@ pub(crate) struct Output {
     source: &'static str,
     note: Option<String>,
     last_health: u64,
+    last_integrity: u64,
     /// Rule syscalls traced, and how many were lost, when the source
     /// delivers them.
     syscalls: Option<(u64, u64)>,
@@ -35,6 +39,7 @@ impl Output {
             source,
             note,
             last_health: 0,
+            last_integrity: 0,
             syscalls: None,
         }
     }
@@ -70,6 +75,23 @@ impl Output {
             add(&mut health, "sys_lost", lost);
         }
         writeln!(self.out, "{health}").is_ok()
+    }
+
+    /// Writes a kernel integrity line when one is due: module lists, hooked
+    /// functions and the taint flag, which this helper can read and the
+    /// interface cannot. `false` once the reader has gone.
+    pub(crate) fn integrity(&mut self) -> bool {
+        let wall = now_ms();
+        if wall.saturating_sub(self.last_integrity) < INTEGRITY_EVERY_MS {
+            return true;
+        }
+        self.last_integrity = wall;
+        let mut line =
+            serde_json::to_value(topgent_collect::integrity::read(wall)).unwrap_or(Value::Null);
+        if let Some(object) = line.as_object_mut() {
+            object.insert("e".to_owned(), json!("integrity"));
+        }
+        writeln!(self.out, "{line}").is_ok()
     }
 
     /// `false` once the reader has gone.

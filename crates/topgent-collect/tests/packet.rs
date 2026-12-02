@@ -50,6 +50,7 @@ fn an_outbound_packet_names_the_far_end_as_the_peer() {
             peer_port: 443,
             local_port: 54321,
             direction: Direction::Outbound,
+            dns: None,
         }
     );
 }
@@ -231,4 +232,60 @@ fn a_frame_truncated_by_the_capture_buffer_still_parses() {
     assert_eq!(observed.peer, IpAddr::V4(THERE));
     assert_eq!(observed.peer_port, 443);
     assert_eq!(observed.local_port, 40000);
+}
+
+/// A UDP frame carrying `payload`.
+fn udp(source_port: u16, destination_port: u16, payload: &[u8]) -> Vec<u8> {
+    let builder = etherparse::PacketBuilder::ethernet2([1, 2, 3, 4, 5, 6], [6, 5, 4, 3, 2, 1])
+        .ipv4(HERE.octets(), THERE.octets(), 64)
+        .udp(source_port, destination_port);
+    let mut out = Vec::new();
+    builder
+        .write(&mut out, payload)
+        .expect("a well-formed frame");
+    out
+}
+
+/// A standard query for `name`, type A.
+fn dns_query(name: &str) -> Vec<u8> {
+    let mut out = vec![0xab, 0xcd, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0];
+    for label in name.split('.') {
+        out.push(u8::try_from(label.len()).unwrap());
+        out.extend_from_slice(label.as_bytes());
+    }
+    out.extend_from_slice(&[0, 0, 1, 0, 1]);
+    out
+}
+
+#[test]
+fn an_outgoing_dns_query_carries_its_question_and_nothing_else_does() {
+    let query = parse(
+        &udp(40000, 53, &dns_query("c2hlbGw.abc.oast.fun")),
+        LinkKind::Ethernet,
+        &locals(),
+    )
+    .expect("this host is one end");
+    let question = query.dns.expect("a question");
+    assert_eq!(
+        question.name, "c2hlbgw.abc.oast.fun",
+        "names are lowercased"
+    );
+    assert_eq!(question.qtype, 1);
+
+    // The same bytes to another port are not a DNS query.
+    let elsewhere = parse(
+        &udp(40000, 5353, &dns_query("a.example")),
+        LinkKind::Ethernet,
+        &locals(),
+    )
+    .expect("this host is one end");
+    assert!(elsewhere.dns.is_none());
+    // A TCP segment to port 53 is not read either.
+    let tcp = parse(
+        &frame(HERE, THERE, 40000, 53),
+        LinkKind::Ethernet,
+        &locals(),
+    )
+    .expect("parsed");
+    assert!(tcp.dns.is_none());
 }

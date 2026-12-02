@@ -450,7 +450,7 @@ fn tracepoint<'a>(ebpf: &'a mut Ebpf, name: &str) -> Result<&'a mut TracePoint, 
         .map_err(|e| Unavailable::Mismatch(format!("{name}: {e}")))
 }
 
-fn take_map(ebpf: &mut Ebpf, name: &str) -> Result<aya::maps::Map, Unavailable> {
+pub(crate) fn take_map(ebpf: &mut Ebpf, name: &str) -> Result<aya::maps::Map, Unavailable> {
     ebpf.take_map(name)
         .ok_or_else(|| Unavailable::Mismatch(format!("no map {name}")))
 }
@@ -504,7 +504,7 @@ fn attach_argv(
 /// file that cannot be read or parsed, leaves the global [`ABSENT`], and the
 /// probe leaves what depends on it unread. Never an error: capabilities and
 /// the login id are added detail, not the probe's reason to exist.
-fn btf_offsets() -> Vec<(&'static str, u32)> {
+pub(crate) fn btf_offsets() -> Vec<(&'static str, u32)> {
     let btf = std::fs::read("/sys/kernel/btf/vmlinux")
         .ok()
         .and_then(|bytes| crate::btf::Btf::parse(&bytes));
@@ -574,7 +574,7 @@ fn tracepoint_format(category: &str, event: &str) -> Result<String, Unavailable>
 /// The kernel's reason, with every cause in the chain: aya's top-level
 /// message alone ("error loading program") hides the useful part. A cause
 /// already spelled out by an earlier one is not repeated.
-fn refused(error: impl std::error::Error) -> Unavailable {
+pub(crate) fn refused(error: impl std::error::Error) -> Unavailable {
     let mut why = error.to_string();
     let mut source = error.source();
     while let Some(cause) = source {

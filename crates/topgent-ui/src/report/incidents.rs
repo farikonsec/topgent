@@ -52,6 +52,10 @@ pub struct Incident {
     pub tools: Vec<String>,
     /// For a tool incident: the last run's process id.
     pub process_pid: Option<u32>,
+    /// Raised by a rule switched off on this host: listed apart, no
+    /// notification.
+    #[serde(deserialize_with = "nullable")]
+    pub muted: bool,
 }
 
 impl Incident {

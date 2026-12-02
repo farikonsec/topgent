@@ -104,6 +104,7 @@ fn findings(audit: &str) -> Vec<Value> {
             pid_namespace: Some(HOST_NS),
             users: &users,
             cmdline: &cmdline,
+            allow: &|_| Vec::new(),
             namespace_of: &namespace_of,
             container_of: &no_container,
             runtime_of: &no_context,
@@ -483,6 +484,7 @@ fn a_host_rule_fires_on_a_gone_process_only_when_the_kernel_placed_it() {
                 pid_namespace: Some(HOST_NS),
                 users: &users,
                 cmdline: &cmdline,
+                allow: &|_| Vec::new(),
                 namespace_of: &gone,
                 container_of: &no_container,
                 runtime_of: &no_context,
@@ -514,6 +516,7 @@ fn a_host_rule_fires_on_a_gone_process_only_when_the_kernel_placed_it() {
 /// exec arguments were never seen, and says so, rather than firing on a
 /// guess (the eBPF source does not yet read exec arguments).
 #[test]
+#[allow(clippy::too_many_lines)]
 fn sensor_calls_fire_the_same_rules_with_no_audit() {
     use topgent_collect::process_events::{Line, parse_line};
     let lines = [
@@ -556,6 +559,7 @@ fn sensor_calls_fire_the_same_rules_with_no_audit() {
             pid_namespace: Some(HOST_NS),
             users: &users,
             cmdline: &cmdline,
+            allow: &|_| Vec::new(),
             namespace_of: &namespace_of,
             container_of: &no_container,
             runtime_of: &no_context,
@@ -608,6 +612,7 @@ fn sensor_calls_fire_the_same_rules_with_no_audit() {
             pid_namespace: Some(HOST_NS),
             users: &users,
             cmdline: &parent,
+            allow: &|_| Vec::new(),
             namespace_of: &namespace_of,
             container_of: &no_container,
             runtime_of: &no_context,

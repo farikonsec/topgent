@@ -380,5 +380,42 @@ pub fn facts_from(
             },
         ));
     }
+    // A question whose port an agent process held is about that agent. One
+    // whose port nobody held by the time the table was read (a resolver
+    // socket lives for milliseconds) is kept as a fact about the resolver it
+    // went to, for the report to tie to the process the kernel saw address
+    // that resolver at that moment. A question held by a process that is not
+    // an agent is dropped, as its flow is. Loopback capture can see one query
+    // twice; the copy is skipped.
+    let mut seen = std::collections::BTreeSet::new();
+    for query in &drained.queries {
+        if !seen.insert((query.name.as_str(), query.resolver, query.at.0)) {
+            continue;
+        }
+        let subject = match query.pid {
+            Some(pid) => match owners.get(&pid) {
+                Some(subject) => subject.clone(),
+                None => continue,
+            },
+            None => Subject::Endpoint {
+                host: query.resolver.to_string(),
+                port: 53,
+            },
+        };
+        facts.extend(emit(
+            ID,
+            PROBE,
+            Confidence::Certain,
+            // When the question was seen, not when the sweep collected it:
+            // the report joins it to the kernel's record of that moment.
+            &crate::FixedClock(query.at.0),
+            subject,
+            Claim::DnsQueryObserved {
+                name: query.name.clone(),
+                query_type: query.qtype,
+                outcome: topgent_facts::DnsOutcome::Asked,
+            },
+        ));
+    }
     facts
 }

@@ -133,7 +133,9 @@ impl Parser {
             return Ok(Expr::Macro(name));
         };
         self.next();
-        let value = if op.takes_set() {
+        // A substring operator may take a set too, meaning any of it: used by
+        // Topgent's own rules (see `eval::ops`), never by the vendored ones.
+        let value = if op.takes_set() || (op.takes_any() && self.peek() == Some(&Token::Open)) {
             Operand::Set(self.set()?)
         } else {
             Operand::One(self.item()?)

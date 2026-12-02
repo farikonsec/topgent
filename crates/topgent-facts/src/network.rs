@@ -47,6 +47,11 @@ pub enum DnsOutcome {
     NotFound,
     /// The lookup did not complete.
     Failed,
+    /// The query was seen leaving this host; the answer was not read.
+    ///
+    /// What a packet capture can say: it reads the question in an outgoing
+    /// query and nothing from the response.
+    Asked,
 }
 
 impl DnsOutcome {
@@ -57,6 +62,7 @@ impl DnsOutcome {
             Self::Answered => "answered",
             Self::NotFound => "not_found",
             Self::Failed => "failed",
+            Self::Asked => "asked",
         }
     }
 }

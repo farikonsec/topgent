@@ -9,6 +9,7 @@ pub(crate) mod asset;
 pub(crate) mod benchmark;
 pub(crate) mod capture;
 pub(crate) mod context;
+pub(crate) mod detection;
 pub(crate) mod doctor;
 pub(crate) mod events;
 pub(crate) mod evidence;

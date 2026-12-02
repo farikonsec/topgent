@@ -11,6 +11,10 @@ use crate::lang::Expr;
 /// The catalogue as vendored, in its JSON form.
 const PINNED: &str = include_str!("../../data/f/catalogue.json");
 
+/// Topgent's own rules, in the same shape, kept apart so the vendored files
+/// stay byte-identical to the pinned upstream commit.
+const OWN: &str = include_str!("../../data/topgent/rules.json");
+
 /// Which of the three catalogue files a definition comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -21,6 +25,8 @@ pub enum Maturity {
     Incubating,
     /// Experimental.
     Sandbox,
+    /// Written for Topgent, not vendored: `data/topgent/rules.json`.
+    Topgent,
 }
 
 /// Why the catalogue could not be used.
@@ -61,6 +67,14 @@ struct RawRule {
     tags: Vec<String>,
     enabled: bool,
     desc: String,
+}
+
+/// Topgent's own rule file: the catalogue's sections without the pin.
+#[derive(Debug, Clone, Deserialize)]
+struct Own {
+    lists: Vec<List>,
+    macros: Vec<Macro>,
+    rules: Vec<RawRule>,
 }
 
 /// The catalogue, loaded but not yet resolved.
@@ -104,6 +118,41 @@ impl Catalogue {
         Self::from_json(PINNED)
     }
 
+    /// The vendored catalogue plus Topgent's own rules.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error only if either embedded file is malformed, which a
+    /// test guards against.
+    pub fn builtin() -> Result<Self, CatalogueError> {
+        let mut catalogue = Self::pinned()?;
+        let own: Own = serde_json::from_str(OWN).map_err(|error| CatalogueError {
+            message: format!("data/topgent/rules.json is malformed: {error}"),
+        })?;
+        let wrong = |what: &str, name: &str| CatalogueError {
+            message: format!("data/topgent/rules.json: {what} `{name}` must have file \"topgent\""),
+        };
+        for list in &own.lists {
+            if list.file != Maturity::Topgent {
+                return Err(wrong("list", &list.name));
+            }
+        }
+        for found in &own.macros {
+            if found.file != Maturity::Topgent {
+                return Err(wrong("macro", &found.name));
+            }
+        }
+        for rule in &own.rules {
+            if rule.file != Maturity::Topgent {
+                return Err(wrong("rule", &rule.name));
+            }
+        }
+        catalogue.lists.extend(own.lists);
+        catalogue.macros.extend(own.macros);
+        catalogue.rules.extend(own.rules);
+        Ok(catalogue)
+    }
+
     /// A catalogue from its JSON form.
     ///
     /// # Errors
@@ -137,6 +186,15 @@ impl Catalogue {
             condition.clone_into(&mut found.condition);
         }
         self
+    }
+
+    /// The items of the list `name` in Topgent's own rule file.
+    #[must_use]
+    pub fn own_list(&self, name: &str) -> Option<&[String]> {
+        self.lists
+            .iter()
+            .find(|list| list.file == Maturity::Topgent && list.name == name)
+            .map(|list| list.items.as_slice())
     }
 
     /// The upstream commit the catalogue is pinned to.
@@ -175,5 +233,25 @@ impl Catalogue {
                 message: format!("no rule named `{name}`"),
             })?;
         self.resolve(rule)
+    }
+}
+
+#[cfg(test)]
+mod own_tests {
+    #![allow(clippy::expect_used, clippy::unwrap_used)]
+
+    use super::*;
+
+    #[test]
+    fn the_builtin_catalogue_loads_and_compiles_topgent_rules() {
+        let catalogue = Catalogue::builtin().expect("own rule file parses");
+        let rules = catalogue.compile().expect("every rule compiles");
+        let own = rules
+            .iter()
+            .filter(|r| r.maturity == Maturity::Topgent)
+            .count();
+        assert_eq!(own, 6);
+        let pinned = Catalogue::pinned().unwrap().compile().unwrap().len();
+        assert_eq!(rules.len(), pinned + own);
     }
 }

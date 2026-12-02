@@ -13,7 +13,12 @@ use crate::lang::{Expr, Item, Operand, parse};
 /// Deepest chain of macros inside macros, and of lists inside lists.
 const MAX_NESTING: usize = 64;
 
-const LOAD_ORDER: [Maturity; 3] = [Maturity::Stable, Maturity::Incubating, Maturity::Sandbox];
+const LOAD_ORDER: [Maturity; 4] = [
+    Maturity::Stable,
+    Maturity::Incubating,
+    Maturity::Sandbox,
+    Maturity::Topgent,
+];
 
 impl Catalogue {
     pub(super) fn resolve(&self, raw: &RawRule) -> Result<Rule, CatalogueError> {

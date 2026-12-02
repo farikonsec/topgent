@@ -171,6 +171,9 @@ mod running {
                                     crate::observed::tally::add(&call.event, call.event.at);
                                 }
                                 Line::Health(_) => {}
+                                Line::Integrity(snapshot) => {
+                                    crate::integrity::observe((**snapshot).clone());
+                                }
                             }
                             if let Line::Health(health) = &parsed {
                                 crate::observed::set_sensor_delivers(
@@ -383,6 +386,32 @@ mod running {
         total.saturating_sub(before)
     }
 
+    /// `kernel.perf_event_paranoid`, when this host exposes it.
+    fn paranoid_level() -> Option<i64> {
+        std::fs::read_to_string("/proc/sys/kernel/perf_event_paranoid")
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
+    }
+
+    /// The cause and the fix, when the probe was refused permission on a
+    /// kernel whose `perf_event_paranoid` is 3 or more. Debian-family kernels
+    /// carry a patch that makes 3 block tracepoint attachment for anything
+    /// without `CAP_SYS_ADMIN`, so the four capabilities the install guide
+    /// grants are not enough there. Empty otherwise.
+    fn paranoid_hint(note: &str, level: Option<i64>) -> String {
+        match level {
+            Some(level) if level >= 3 && note.contains("Permission denied") => format!(
+                " kernel.perf_event_paranoid is {level}, which blocks the probe here. \
+                 Run `sudo sysctl kernel.perf_event_paranoid=2` (add it to /etc/sysctl.d to \
+                 keep it), or add cap_sys_admin to topgent-sensor's capabilities. Without \
+                 eBPF, rules that read command lines cannot fire."
+            ),
+            _ => String::new(),
+        }
+    }
+
     /// Which kernel source the helper reported, and why not eBPF when it is
     /// not, as the opening of the sensor's detail. Nothing before the first
     /// health line: the source is not claimed before the helper says it.
@@ -393,7 +422,8 @@ mod running {
         match (health.source.as_deref(), health.note.as_deref()) {
             (Some("ebpf"), _) => "Kernel source: eBPF. ".to_owned(),
             (Some("connector"), Some(note)) => {
-                format!("Kernel source: process connector (eBPF not used: {note}). ")
+                let hint = paranoid_hint(note, paranoid_level());
+                format!("Kernel source: process connector (eBPF not used: {note}).{hint} ")
             }
             (Some("connector"), None) => "Kernel source: process connector. ".to_owned(),
             _ => String::new(),
@@ -402,8 +432,23 @@ mod running {
 
     #[cfg(test)]
     mod tests {
-        use super::{new_syscall_loss, source};
+        use super::{new_syscall_loss, paranoid_hint, source};
         use crate::process_events::HelperHealth;
+
+        #[test]
+        fn a_refused_probe_on_a_paranoid_kernel_names_the_fix() {
+            let note = "the kernel refused the eBPF probe: `perf_event_open_trace_point` failed: \
+                        Permission denied (os error 13)";
+            let hint = paranoid_hint(note, Some(3));
+            assert!(hint.contains("perf_event_paranoid is 3"), "{hint}");
+            assert!(
+                hint.contains("sysctl kernel.perf_event_paranoid=2"),
+                "{hint}"
+            );
+            assert_eq!(paranoid_hint(note, Some(2)), "");
+            assert_eq!(paranoid_hint("the probe was not built in", Some(3)), "");
+            assert_eq!(paranoid_hint(note, None), "");
+        }
 
         #[test]
         fn each_sweep_counts_only_the_kernel_syscall_losses_it_has_not_counted() {

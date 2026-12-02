@@ -22,6 +22,9 @@
 pub mod asset_inventory;
 pub mod attribution;
 mod audit;
+pub mod canary;
+pub mod guard;
+pub mod integrity;
 pub use audit::syscalls as audit_syscalls;
 pub mod capture;
 pub mod config;

@@ -108,6 +108,15 @@ impl Op {
     pub const fn takes_set(self) -> bool {
         matches!(self, Self::In | Self::Intersects | Self::PMatch)
     }
+
+    /// Whether a set after the operator means "any item matches".
+    #[must_use]
+    pub const fn takes_any(self) -> bool {
+        matches!(
+            self,
+            Self::Contains | Self::IContains | Self::StartsWith | Self::EndsWith
+        )
+    }
 }
 
 /// What a field is compared against.
