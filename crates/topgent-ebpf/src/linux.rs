@@ -65,8 +65,11 @@ impl Probe {
     ///
     /// [`Unavailable::Refused`] when the kernel will not describe a program.
     pub fn program_ids(&self) -> Result<Vec<u32>, Unavailable> {
+        // The object also holds the kernel guard's LSM programs, which this
+        // probe never loads (`KernelGuard` loads its own copy).
         self.ebpf
             .programs()
+            .filter(|(_, program)| !matches!(program, aya::programs::Program::Lsm(_)))
             .map(|(_, program)| program.info().map(|info| info.id()).map_err(refused))
             .collect()
     }

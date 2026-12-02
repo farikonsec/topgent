@@ -463,6 +463,7 @@ mod tests {
     #[test]
     fn this_test_program_embeds_the_catalog_and_is_not_a_tool() {
         let catalog = Catalog::builtin().unwrap();
+        // nosemgrep: rust.lang.security.current-exe.current-exe - test reads its own binary as data, no trust decision
         let me = std::env::current_exe().unwrap();
         let mut cache = Cache::default();
         assert!(cache.identify(catalog, &me.to_string_lossy()).is_none());

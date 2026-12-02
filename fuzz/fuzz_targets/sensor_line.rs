@@ -38,6 +38,6 @@ fuzz_target!(|data: &[u8]| {
                 assert!(cwd.starts_with('/'), "a relative exec cwd: {cwd:?}");
             }
         }
-        Some(Line::Health(_)) | None => {}
+        Some(Line::Health(_) | Line::Integrity(_)) | None => {}
     }
 });
