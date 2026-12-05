@@ -40,7 +40,11 @@ use topgent_lab::contract::{
 // `DnsOutcome::Asked` added: a query seen leaving the host by packet capture,
 // whose answer was not read. Additive like `Direction::Inbound`: every v4
 // record still decodes, so the fact schema stays at 4.
-const EXPECTED: &str = "131073cfb65bfe85fce978c6872304ddd4ece2f3524929b35c4ce1bb5d3872d7";
+// `Claim::ModelRoute` and `Route` added: whether the model in use is served
+// locally, through a gateway, or by its maker directly. Additive like
+// `Direction::Inbound`: every v4 record still decodes, so the fact schema
+// stays at 4.
+const EXPECTED: &str = "8fe170483b05e00d1ee269eca316d669f6a32cab196d4b54d68e33c7c592cf80";
 
 #[test]
 fn the_public_contract_has_not_changed_by_accident() {
@@ -266,6 +270,11 @@ fn sample_claims() -> Vec<Claim> {
         Claim::ModelSeen {
             provider: "openai".to_owned(),
             model: "gpt-6-luna".to_owned(),
+        },
+        Claim::ModelRoute {
+            model: "qwen3:8b".to_owned(),
+            route: topgent_facts::Route::Local,
+            via: "ollama".to_owned(),
         },
         Claim::ConnectorDeclared {
             name: "mcp".to_owned(),

@@ -128,6 +128,34 @@ impl Access {
     }
 }
 
+/// How a model reaches the agent that uses it.
+///
+/// The same weights can be served by a runtime on this machine, by a gateway
+/// that resells many makers, or by the maker's own API. Which one decides
+/// where prompts go, so it is recorded beside the model rather than guessed
+/// from its name in a report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Route {
+    /// Served by a runtime on this host, such as `Ollama` or `vLLM`.
+    Local,
+    /// Served through a gateway, such as `OpenRouter` or Bedrock.
+    Gateway,
+    /// Served by the maker's own API to the maker's own agent.
+    Direct,
+}
+
+impl Route {
+    /// The word used in facts, reports, journals and the interface.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Local => "local",
+            Self::Gateway => "gateway",
+            Self::Direct => "direct",
+        }
+    }
+}
+
 /// Which side of a connection was initiated.
 ///
 /// Ordered so it can key an ordered map, which is what the capture accumulator

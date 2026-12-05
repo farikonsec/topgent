@@ -473,6 +473,32 @@ fn model_facts(
             },
         ));
     }
+    let runtime =
+        crate::signatures::kind_of(family) == Some(crate::signatures::ProductKind::ModelRuntime);
+    if let Some((route, via)) =
+        crate::model::route_of(signatures, family, runtime, &found.model, &found.provider)
+    {
+        // A route the string names is as firm as the string. A direct route is
+        // inferred from who made the agent, and a base URL could still send it
+        // elsewhere, so it is never stated more firmly than likely.
+        let route_confidence = if route == topgent_facts::Route::Direct {
+            confidence.min(Confidence::Likely)
+        } else {
+            confidence
+        };
+        facts.extend(emit(
+            ID,
+            &found.probe,
+            route_confidence,
+            clock,
+            subject.clone(),
+            Claim::ModelRoute {
+                model: found.model.clone(),
+                route,
+                via,
+            },
+        ));
+    }
     facts.extend(emit(
         ID,
         &found.probe,

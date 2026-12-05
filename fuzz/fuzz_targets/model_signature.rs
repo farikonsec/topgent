@@ -21,7 +21,12 @@ fuzz_target!(|data: &[u8]| {
     ] {
         // The key is drawn from the input too, so a hostile file cannot rely on
         // the reader only ever looking for `model`.
-        for key in ["model", "GOOSE_MODEL", text.get(..8).unwrap_or("model")] {
+        for key in [
+            "model",
+            "GOOSE_MODEL",
+            "agents.defaults.model.primary",
+            text.get(..8).unwrap_or("model"),
+        ] {
             if let Some(found) = topgent_collect::model::extract(kind, text, key)
                 && topgent_collect::model::admissible(signatures, &found)
             {
@@ -56,6 +61,43 @@ fuzz_target!(|data: &[u8]| {
                     "provider {provider:?} is not one this build knows"
                 );
             }
+        }
+    }
+
+    // A command-line value may be a file path, and a path names the account.
+    // Whatever comes back from one is a file name, with no directory in it.
+    let value = text.lines().next().unwrap_or("");
+    let looks_like_path = value.trim().starts_with('/')
+        || value.trim().starts_with('~')
+        || value.trim().starts_with("./")
+        || value.trim().starts_with("../")
+        || value.contains('\\');
+    if let Some(name) = topgent_collect::model::model_from_argument(value)
+        && looks_like_path
+    {
+        assert!(
+            !name.contains('/') && !name.contains('\\'),
+            "a path survived as a model: {name:?}"
+        );
+    }
+
+    // A route names only what the signatures or the family named. A hostile
+    // model string must not be able to invent a gateway.
+    for (family, runtime) in [("claude-code", false), ("opencode", false), ("ollama", true)] {
+        let provider = topgent_collect::model::provider_of(signatures, value, "");
+        if let Some((_, via)) =
+            topgent_collect::model::route_of(signatures, family, runtime, value, &provider)
+        {
+            let known = signatures
+                .routes
+                .gateways
+                .iter()
+                .chain(&signatures.routes.local)
+                .any(|rule| rule.via == via)
+                || signatures.routes.first_party.iter().any(|f| f.maker == via)
+                || via == family
+                || via == "ollama";
+            assert!(known, "route via {via:?} is not one this build knows");
         }
     }
 });

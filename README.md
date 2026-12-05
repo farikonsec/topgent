@@ -29,11 +29,13 @@ network requests, and uses deterministic rules.
 
 ## Features
 
-- **Agent inventory.** 27 agent families, from coding CLIs to desktop apps and
+- **Agent inventory.** 39 agent families, from coding CLIs to desktop apps and
   local model runtimes. Detection checks the executable path, not only the
   process name.
 - **Models.** The model each agent uses, plus every model it used recently,
-  read from the agent's own files and command line. 24 providers.
+  read from the agent's own files and command line, and whether it is served
+  locally, through a gateway, or by its maker. 56 model makers. The full list
+  is in [SUPPORTED.md](SUPPORTED.md).
 - **Incidents.** Named incidents with impact, action, evidence and limits:
   workspace exfiltration, secrets read, honeytokens, network scanning, file
   destruction, offensive tools, and seven behaviour-rule kinds.

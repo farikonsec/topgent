@@ -232,9 +232,10 @@
       ],
       "name_only": true,
       "verified_platforms": [
+        "linux-aarch64",
         "windows-x86_64"
       ],
-      "last_verified_at": "2026-08-27"
+      "last_verified_at": "2026-12-05"
     },
     {
       "id": "amp",
@@ -575,6 +576,278 @@
         "macos-aarch64"
       ],
       "last_verified_at": "2026-11-24"
+    },
+    {
+      "id": "hermes-agent",
+      "name": "Hermes Agent",
+      "kind": "agent",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "hermes"
+        },
+        {
+          "match": "prefix",
+          "value": "python3"
+        }
+      ],
+      "path_markers": [
+        "/.hermes/hermes-agent/",
+        "/.hermes/tools/python-"
+      ],
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw",
+      "kind": "agent",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "openclaw.mjs"
+        },
+        {
+          "match": "exact",
+          "value": "openclaw"
+        },
+        {
+          "match": "exact",
+          "value": "openclaw-mac"
+        }
+      ],
+      "path_markers": [
+        "/node_modules/openclaw/",
+        "/openclaw.app/contents/macos/"
+      ],
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "pi",
+      "name": "Pi",
+      "kind": "agent",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "pi"
+        },
+        {
+          "match": "exact",
+          "value": "cli.js"
+        }
+      ],
+      "path_markers": [
+        "/node_modules/@mariozechner/pi-coding-agent/"
+      ],
+      "name_only": true,
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "atomic-chat",
+      "name": "Atomic Chat",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "atomic-chat"
+        },
+        {
+          "match": "exact",
+          "value": "atomic-chat-app-core"
+        }
+      ],
+      "path_markers": [
+        "/.mount_atomic",
+        "/usr/lib/atomic chat/",
+        "/usr/bin/atomic-chat",
+        "/atomic chat.app/contents/"
+      ],
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "jan",
+      "name": "Jan",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "jan-desktop"
+        },
+        {
+          "match": "exact",
+          "value": "jan"
+        }
+      ],
+      "path_markers": [
+        "/jan.app/contents/macos/",
+        "/.mount_jan",
+        "/usr/bin/jan",
+        "/programs/jan/"
+      ],
+      "last_verified_at": null
+    },
+    {
+      "id": "local-ai",
+      "name": "LocalAI",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "local-ai"
+        }
+      ],
+      "path_markers": [
+        "/usr/local/bin/local-ai"
+      ],
+      "name_only": true,
+      "container_images": [
+        "localai/localai"
+      ],
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "lemonade",
+      "name": "Lemonade",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "lemond"
+        },
+        {
+          "match": "exact",
+          "value": "lemonade-server"
+        },
+        {
+          "match": "exact",
+          "value": "lemonade"
+        }
+      ],
+      "path_markers": [
+        "/usr/bin/lemond"
+      ],
+      "name_only": true,
+      "last_verified_at": null
+    },
+    {
+      "id": "vllm",
+      "name": "vLLM",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "vllm"
+        },
+        {
+          "match": "prefix",
+          "value": "vllm.entrypoints"
+        }
+      ],
+      "path_markers": [
+        "/bin/vllm"
+      ],
+      "name_only": true,
+      "container_images": [
+        "vllm/vllm-openai"
+      ],
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "sglang",
+      "name": "SGLang",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "sglang"
+        },
+        {
+          "match": "prefix",
+          "value": "sglang.launch_server"
+        }
+      ],
+      "path_markers": [
+        "/bin/sglang"
+      ],
+      "name_only": true,
+      "container_images": [
+        "lmsysorg/sglang"
+      ],
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "open-webui",
+      "name": "Open WebUI",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "exact",
+          "value": "open-webui"
+        }
+      ],
+      "path_markers": [
+        "/bin/open-webui"
+      ],
+      "name_only": true,
+      "container_images": [
+        "ghcr.io/open-webui/open-webui"
+      ],
+      "verified_platforms": [
+        "linux-aarch64"
+      ],
+      "last_verified_at": "2026-12-05"
+    },
+    {
+      "id": "koboldcpp",
+      "name": "KoboldCpp",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "prefix",
+          "value": "koboldcpp"
+        }
+      ],
+      "path_markers": [
+        "/koboldcpp"
+      ],
+      "name_only": true,
+      "last_verified_at": null
+    },
+    {
+      "id": "mlx-lm",
+      "name": "MLX LM",
+      "kind": "model_runtime",
+      "executables": [
+        {
+          "match": "prefix",
+          "value": "mlx_lm."
+        }
+      ],
+      "path_markers": [
+        "/bin/mlx_lm."
+      ],
+      "name_only": true,
+      "last_verified_at": null
     }
   ]
 }

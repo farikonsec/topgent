@@ -1282,6 +1282,12 @@ mod tests {
             read: "the first 64 KB of the file; only the model name is kept".to_owned(),
         });
         assert_eq!(a.model_line(), "openai/gpt-5.6 · declared");
+        a.model_route = Some(crate::report::ModelRoute {
+            route: "gateway".to_owned(),
+            via: "openrouter".to_owned(),
+        });
+        assert_eq!(a.model_line(), "openai/gpt-5.6 · declared · via openrouter");
+        a.model_route = None;
         assert_eq!(
             a.model_provenance(),
             "declared in ~/.codex/config.toml; read the first 64 KB of the file; only the \

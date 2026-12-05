@@ -243,6 +243,12 @@ pub(crate) fn agent_json_named(
             }
         }),
         "model_evidence": a.model_source.as_ref().map(model_evidence),
+        // Where the model is served: a runtime here, a gateway, or the maker's
+        // own API. Absent when the route could not be told.
+        "model_route": a.model_route.as_ref().map(|(route, via)| json!({
+            "route": route.as_str(),
+            "via": via,
+        })),
         // Every other model the agent used recently, as provider/model.
         "models_seen": a.models_seen.iter().map(|(provider, model)| {
             if provider.is_empty() || model.contains('/') { model.clone() } else { format!("{provider}/{model}") }
@@ -369,6 +375,7 @@ mod tests {
             model: None,
             model_source: None,
             models_seen: Vec::new(),
+            model_route: None,
             parent_pid: None,
             children: Vec::new(),
             connectors: Vec::new(),

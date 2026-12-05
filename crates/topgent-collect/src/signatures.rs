@@ -479,7 +479,7 @@ mod tests {
     #[test]
     fn every_shipped_family_has_positive_and_decoy_coverage() {
         let catalogue = builtin().expect("built-in catalogue must validate");
-        assert_eq!(catalogue.families.len(), 27);
+        assert_eq!(catalogue.families.len(), 39);
         for family in &catalogue.families {
             let Some(first) = family.executables.first() else {
                 assert!(!family.extension_ids.is_empty() || !family.container_images.is_empty());

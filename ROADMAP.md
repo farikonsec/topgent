@@ -34,7 +34,7 @@ Builds target Apple silicon and Intel on macOS, x86-64 and ARM64 on Windows, and
 
 - **Code-signing certificates.** The macOS application ships ad-hoc signed. Gatekeeper reports an unverified developer on first launch and the user approves it once in System Settings. A Developer ID certificate removes that step. The Windows application ships unpacked and unsigned. SmartScreen warns on first launch.
 
-- **Additional verified agents.** Nineteen agent families are defined. Each requires a verified installation per platform. Unmarked cells in the README table indicate unverified platforms, not unsupported ones.
+- **Additional verified agents.** Thirty-nine agent families are defined. Each requires a verified installation per platform. Unmarked cells in the README table indicate unverified platforms, not unsupported ones.
 
 - **Package manager distribution.** Homebrew, `.deb`, and winget.
 

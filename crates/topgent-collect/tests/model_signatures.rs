@@ -301,3 +301,158 @@ fn a_log_names_every_recent_model_newest_first() {
     );
     assert!(topgent_collect::model::markers("nothing", "model=", 8).is_empty());
 }
+
+/// The route is read from the string first, then from what the family is,
+/// and is left unstated when neither says.
+#[test]
+fn a_route_is_told_only_when_something_says_it() {
+    use topgent_collect::model::{builtin, provider_of, route_of};
+    use topgent_facts::Route;
+    let s = builtin().expect("signatures load");
+    let route = |family: &str, runtime: bool, model: &str| {
+        route_of(s, family, runtime, model, &provider_of(s, model, ""))
+    };
+    let gateway = |via: &str| Some((Route::Gateway, via.to_owned()));
+    let local = |via: &str| Some((Route::Local, via.to_owned()));
+    // The same Qwen weights, served four ways.
+    assert_eq!(
+        route("opencode", false, "openrouter/qwen/qwen3-coder"),
+        gateway("openrouter")
+    );
+    assert_eq!(
+        route("aider", false, "ollama_chat/qwen3:8b"),
+        local("ollama")
+    );
+    assert_eq!(route("goose", false, "qwen3:8b"), local("ollama"));
+    assert_eq!(
+        route("ollama", true, "hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M"),
+        local("ollama")
+    );
+    assert_eq!(route("vllm", true, "Qwen/Qwen3-0.6B"), local("vllm"));
+    assert_eq!(
+        route("qwen-code", false, "qwen3-coder-plus"),
+        Some((Route::Direct, "alibaba".to_owned()))
+    );
+    // Bedrock writes no slash, and its `:0` is not an Ollama tag.
+    assert_eq!(
+        route("claude-code", false, "us.anthropic.claude-opus-4-6-v1:0"),
+        gateway("bedrock")
+    );
+    assert_eq!(
+        route("claude-code", false, "claude-opus-4-6"),
+        Some((Route::Direct, "anthropic".to_owned()))
+    );
+    // A maker's agent using someone else's model is not direct: something
+    // else serves it, and the string does not say what.
+    assert_eq!(route("claude-code", false, "glm-4.6"), None);
+    // A third-party agent with a bare model name names no route.
+    assert_eq!(route("aider", false, "gpt-6"), None);
+    // The newest makers are known by name.
+    assert_eq!(provider_of(s, "ergo-1.0", ""), "amazon");
+    assert_eq!(provider_of(s, "openeurollm/prelude-9b", ""), "openeurollm");
+    assert_eq!(provider_of(s, "mistral-medium-3.5", ""), "mistral");
+    assert_eq!(provider_of(s, "inkling-2", ""), "thinkingmachines");
+}
+
+/// A runtime is given a file, and the file's path names the account. Only a
+/// name leaves: the one Ollama pulled a blob under, or the file's own name.
+#[test]
+fn a_model_file_on_a_command_line_becomes_a_name_and_never_a_path() {
+    use topgent_collect::model::model_from_argument;
+    // nosemgrep: rust.lang.security.temp-dir.temp-dir - test fixture, per-process name, not a trust boundary
+    let root = std::env::temp_dir().join(format!("topgent-ollama-{}", std::process::id()));
+    let hex = "f535f83ec568d040f88ddc04a199fa6da90923bbb41d4dcaed02caa924d6ef57";
+    let other = "0".repeat(64);
+    let write = |rel: &str, digest: &str| {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("dir");
+        let manifest = format!(
+            r#"{{"layers":[{{"mediaType":"application/vnd.ollama.image.license","digest":"sha256:{other}"}},
+                {{"mediaType":"application/vnd.ollama.image.model","digest":"sha256:{digest}"}}]}}"#
+        );
+        std::fs::write(path, manifest).expect("manifest");
+    };
+    write(
+        "models/manifests/registry.ollama.ai/library/qwen3/0.6b",
+        &other,
+    );
+    write(
+        "models/manifests/registry.ollama.ai/library/smollm2/135m",
+        hex,
+    );
+    std::fs::create_dir_all(root.join("models/blobs")).expect("blobs");
+    let blob = root.join(format!("models/blobs/sha256-{hex}"));
+    assert_eq!(
+        model_from_argument(blob.to_str().expect("utf-8")).as_deref(),
+        Some("smollm2:135m")
+    );
+    // A license layer with the same digest is not the weights.
+    let unnamed = root.join(format!("models/blobs/sha256-{other}"));
+    assert_eq!(
+        model_from_argument(unnamed.to_str().expect("utf-8")).as_deref(),
+        Some("qwen3:0.6b")
+    );
+    // A blob no manifest names is a digest, and is not offered as a model.
+    let lost = root.join(format!("models/blobs/sha256-{}", "a".repeat(64)));
+    assert_eq!(model_from_argument(lost.to_str().expect("utf-8")), None);
+    let _ = std::fs::remove_dir_all(&root);
+
+    assert_eq!(
+        model_from_argument("/home/someone/models/Qwen3-8B-Q4_K_M.gguf").as_deref(),
+        Some("Qwen3-8B-Q4_K_M")
+    );
+    assert_eq!(
+        model_from_argument("C:\\Users\\someone\\models\\gemma-4.gguf").as_deref(),
+        Some("gemma-4")
+    );
+    assert_eq!(
+        model_from_argument("unsloth/Qwen3-8B-GGUF").as_deref(),
+        Some("unsloth/Qwen3-8B-GGUF")
+    );
+}
+
+#[test]
+fn a_nested_json_key_is_read_and_a_missing_one_is_not_guessed() {
+    use topgent_collect::model::{SourceKind, extract};
+    let config = r#"{"agents":{"defaults":{"model":{"primary":"anthropic/claude-opus-5-5"}}}}"#;
+    assert_eq!(
+        extract(SourceKind::Json, config, "agents.defaults.model.primary").as_deref(),
+        Some("anthropic/claude-opus-5-5")
+    );
+    assert_eq!(
+        extract(SourceKind::Json, config, "agents.defaults.model"),
+        None
+    );
+    assert_eq!(
+        extract(SourceKind::Json, config, "agents.model.primary"),
+        None
+    );
+    assert_eq!(
+        extract(SourceKind::Json, r#"{"model":"gpt-6"}"#, "model").as_deref(),
+        Some("gpt-6")
+    );
+}
+
+#[test]
+fn an_argv_source_names_one_flag_or_one_subcommand() {
+    let with = |source: &str| {
+        let text = format!(
+            r#"{{ "schema_version": 1, "source": "test", "max_model_bytes": 64,
+                "reject": [], "providers": [],
+                "families": [{{ "family": "x", "default_provider": "", "sources": [{source}] }}] }}"#
+        );
+        let parsed: topgent_collect::model::Signatures =
+            serde_json::from_str(&text).expect("it parses");
+        topgent_collect::model::validate(&parsed)
+    };
+    assert!(with(r#"{"kind":"argv","subcommand":"serve","certainty":"observed"}"#).is_ok());
+    assert!(with(r#"{"kind":"argv","subcommand":"--serve","certainty":"observed"}"#).is_err());
+    assert!(
+        with(r#"{"kind":"argv","flag":"--model","subcommand":"serve","certainty":"observed"}"#)
+            .is_err()
+    );
+    assert!(with(r#"{"kind":"argv","certainty":"observed"}"#).is_err());
+    assert!(
+        with(r#"{"kind":"json","path":".x.json","key":"a..b","certainty":"declared"}"#).is_err()
+    );
+}

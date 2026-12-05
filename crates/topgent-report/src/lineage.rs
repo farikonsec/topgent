@@ -310,6 +310,7 @@ mod tests {
             model: None,
             model_source: None,
             models_seen: Vec::new(),
+            model_route: None,
             parent_pid: None,
             children: Vec::new(),
             connectors: Vec::new(),

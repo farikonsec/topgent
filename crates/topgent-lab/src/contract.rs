@@ -23,7 +23,7 @@
 use sha2::{Digest, Sha256};
 use topgent_facts::{
     Access, Claim, Confidence, ConnectionOutcome, Direction, DnsOutcome, MatchBasis, Protocol,
-    Reachability, Subject, Tri,
+    Reachability, Route, Subject, Tri,
 };
 
 /// One named group of contract entries.
@@ -77,6 +77,7 @@ const fn claim_shape(claim: &Claim) -> &'static str {
         Claim::EditorExtensionActive { .. } => "EditorExtensionActive(family,extension_id)",
         Claim::ModelInUse { .. } => "ModelInUse(provider,model)",
         Claim::ModelSeen { .. } => "ModelSeen(provider,model)",
+        Claim::ModelRoute { .. } => "ModelRoute(model,route,via)",
         Claim::ConnectorDeclared { .. } => "ConnectorDeclared(name,access)",
         Claim::InvokesAgent { .. } => "InvokesAgent(target_pid,via)",
         Claim::SubjectNotEvaluated { .. } => "SubjectNotEvaluated(reason)",
@@ -110,6 +111,7 @@ const CLAIMS: &[&str] = &[
     "EditorExtensionActive(family,extension_id)",
     "ModelInUse(provider,model)",
     "ModelSeen(provider,model)",
+    "ModelRoute(model,route,via)",
     "ConnectorDeclared(name,access)",
     "InvokesAgent(target_pid,via)",
     "SubjectNotEvaluated(reason)",
@@ -149,6 +151,13 @@ fn scalars() -> Vec<String> {
             Direction::Outbound => "Direction::Outbound",
             Direction::Listening => "Direction::Listening",
             Direction::Inbound => "Direction::Inbound",
+        }
+    }
+    const fn route(value: Route) -> &'static str {
+        match value {
+            Route::Local => "Route::Local",
+            Route::Gateway => "Route::Gateway",
+            Route::Direct => "Route::Direct",
         }
     }
     const fn protocol(value: Protocol) -> &'static str {
@@ -223,6 +232,9 @@ fn scalars() -> Vec<String> {
         Protocol::Unstated,
     ] {
         out.push(protocol(value).to_owned());
+    }
+    for value in [Route::Local, Route::Gateway, Route::Direct] {
+        out.push(route(value).to_owned());
     }
     for value in [Reachability::AccountReadable, Reachability::PathResolves] {
         out.push(reachability(value).to_owned());

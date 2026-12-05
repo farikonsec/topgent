@@ -35,6 +35,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use serde::Deserialize;
+use topgent_facts::Route;
 
 const BUILTIN_JSON: &str = include_str!("../data/model-signatures.json");
 static BUILTIN: OnceLock<Result<Signatures, String>> = OnceLock::new();
@@ -67,7 +68,9 @@ impl Certainty {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SourceKind {
-    /// A JSON object, one top-level key.
+    /// A JSON object, one key. A dotted key such as
+    /// `agents.defaults.model.primary` walks that many objects down, and
+    /// nothing else: no arrays, no wildcards.
     Json,
     /// One JSON object per line; the last line naming the key wins.
     Jsonl,
@@ -120,6 +123,10 @@ pub struct Source {
     /// The command-line flag whose value names the model. `argv` sources only.
     #[serde(default)]
     pub flag: Option<String>,
+    /// A subcommand whose next token names the model, for `vllm serve <model>`.
+    /// `argv` sources only, and never together with `flag`.
+    #[serde(default)]
+    pub subcommand: Option<String>,
     /// How firmly this source establishes it.
     pub certainty: Certainty,
     /// Why this source is here and where it sits in precedence.
@@ -145,6 +152,96 @@ pub struct FamilyModels {
     pub default_provider: String,
     /// Sources in precedence order. First hit wins.
     pub sources: Vec<Source>,
+}
+
+/// One rule naming what serves a model, read from the model string.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteRule {
+    /// `segment`: the part before the first `/` equals `value`.
+    /// `prefix`: the whole string starts with `value`, which is how Bedrock
+    /// writes `us.anthropic.claude-…` with no slash at all.
+    #[serde(rename = "match")]
+    pub how: String,
+    /// The segment or prefix, lowercase.
+    pub value: String,
+    /// The gateway or runtime it names.
+    pub via: String,
+}
+
+/// A maker's own agent, which talks to that maker's API unless told otherwise.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FirstParty {
+    /// The family id, matching `agent-families.json`.
+    pub family: String,
+    /// The provider whose models it reaches directly.
+    pub maker: String,
+}
+
+/// The rules for telling local, gateway and direct apart.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Routes {
+    /// Strings that name a gateway reselling many makers.
+    pub gateways: Vec<RouteRule>,
+    /// Strings that name a runtime serving the model on this host.
+    pub local: Vec<RouteRule>,
+    /// Families that are a maker's own agent.
+    pub first_party: Vec<FirstParty>,
+}
+
+impl RouteRule {
+    fn matches(&self, lower: &str) -> bool {
+        match self.how.as_str() {
+            "segment" => lower
+                .split_once('/')
+                .is_some_and(|(first, _)| first == self.value),
+            "prefix" => lower.starts_with(self.value.as_str()),
+            _ => false,
+        }
+    }
+}
+
+/// How a model reaches an agent, and what serves it.
+///
+/// Read in a fixed order, strongest first. A string that names its gateway or
+/// runtime says so itself. A model runtime serves whatever it runs. A maker's
+/// own agent using that maker's model, with nothing in the string pointing
+/// elsewhere, goes to the maker. Everything else is `None`: a base URL in the
+/// environment can send any agent anywhere, and that is not read here.
+#[must_use]
+pub fn route_of(
+    s: &Signatures,
+    family: &str,
+    runtime: bool,
+    model: &str,
+    provider: &str,
+) -> Option<(Route, String)> {
+    let lower = model.trim().to_ascii_lowercase();
+    if let Some(rule) = s.routes.gateways.iter().find(|r| r.matches(&lower)) {
+        return Some((Route::Gateway, rule.via.clone()));
+    }
+    if let Some(rule) = s.routes.local.iter().find(|r| r.matches(&lower)) {
+        return Some((Route::Local, rule.via.clone()));
+    }
+    // `qwen3:8b` is Ollama's name-and-tag form. Gateways write a maker before
+    // a slash, and the Bedrock form with its `:0` was matched above.
+    if !lower.contains('/')
+        && lower
+            .split_once(':')
+            .is_some_and(|(name, tag)| !name.is_empty() && !tag.is_empty() && !tag.contains(':'))
+    {
+        return Some((Route::Local, "ollama".to_owned()));
+    }
+    // A runtime serves what it runs. After the tag check, so Ollama's own
+    // `llama-server` reports Ollama rather than the engine it bundles.
+    if runtime {
+        return Some((Route::Local, family.to_owned()));
+    }
+    let first_party = s.routes.first_party.iter().find(|f| f.family == family)?;
+    (!lower.contains('/') && !provider.is_empty() && provider == first_party.maker)
+        .then(|| (Route::Direct, first_party.maker.clone()))
 }
 
 /// How a provider is read from a model string.
@@ -181,6 +278,9 @@ pub struct Signatures {
     pub reject: Vec<String>,
     /// How to read a provider out of a model string.
     pub providers: Vec<ProviderRule>,
+    /// How to tell where a model is served. Absent means no route is told.
+    #[serde(default)]
+    pub routes: Routes,
     /// Per-family sources.
     pub families: Vec<FamilyModels>,
 }
@@ -250,12 +350,17 @@ pub fn validate(s: &Signatures) -> Result<(), String> {
         for source in &family.sources {
             match source.kind {
                 SourceKind::Argv => {
-                    let flag = source.flag.as_deref().unwrap_or("");
-                    if !flag.starts_with('-') || flag.len() < 2 {
-                        return Err(format!(
-                            "{}: an argv source names no flag, or one that is not a flag",
-                            family.family
-                        ));
+                    match (source.flag.as_deref(), source.subcommand.as_deref()) {
+                        (Some(flag), None) if flag.starts_with('-') && flag.len() >= 2 => {}
+                        (None, Some(word))
+                            if word.starts_with(|c: char| c.is_ascii_lowercase())
+                                && word.chars().all(|c| c.is_ascii_lowercase() || c == '-') => {}
+                        _ => {
+                            return Err(format!(
+                                "{}: an argv source names one flag or one subcommand",
+                                family.family
+                            ));
+                        }
                     }
                     if !source.path.is_empty() || !source.key.is_empty() || source.session.is_some()
                     {
@@ -272,13 +377,19 @@ pub fn validate(s: &Signatures) -> Result<(), String> {
                     if source.key.trim().is_empty() {
                         return Err(format!("{}: a source names no key", family.family));
                     }
-                    if source.flag.is_some() {
+                    if source.flag.is_some() || source.subcommand.is_some() {
                         return Err(format!(
                             "{}: only an argv source may name a flag",
                             family.family
                         ));
                     }
                     check_path(&family.family, &source.path)?;
+                    if source.kind == SourceKind::Json && source.key.split('.').any(str::is_empty) {
+                        return Err(format!(
+                            "{}: key `{}` has an empty segment",
+                            family.family, source.key
+                        ));
+                    }
                     if source.session.is_some()
                         && (source.kind != SourceKind::Jsonl
                             || !source.path.split('/').any(|segment| segment == "*"))
@@ -290,6 +401,20 @@ pub fn validate(s: &Signatures) -> Result<(), String> {
                     }
                 }
             }
+        }
+    }
+    for rule in s.routes.gateways.iter().chain(&s.routes.local) {
+        if !matches!(rule.how.as_str(), "segment" | "prefix")
+            || rule.value.trim().is_empty()
+            || rule.via.trim().is_empty()
+            || rule.value != rule.value.to_ascii_lowercase()
+        {
+            return Err(format!("route rule `{}` is malformed", rule.value));
+        }
+    }
+    for party in &s.routes.first_party {
+        if party.family.trim().is_empty() || party.maker.trim().is_empty() {
+            return Err("a first-party route is blank".to_owned());
         }
     }
     for rule in &s.providers {
@@ -465,10 +590,15 @@ pub fn detect(
     let entry = s.families.iter().find(|f| f.family == family)?;
     for source in &entry.sources {
         if source.kind == SourceKind::Argv {
-            let Some(flag) = source.flag.as_deref() else {
-                continue;
+            let (value, said) = match (source.flag.as_deref(), source.subcommand.as_deref()) {
+                (Some(flag), _) => (flag_value(pid, flag), format!("command line flag {flag}")),
+                (None, Some(word)) => (
+                    subcommand_value(pid, word),
+                    format!("command line after {word}"),
+                ),
+                (None, None) => continue,
             };
-            let Some(value) = flag_value(pid, flag) else {
+            let Some(value) = value.and_then(|value| model_from_argument(&value)) else {
                 continue;
             };
             if !admissible(s, &value) {
@@ -482,7 +612,7 @@ pub fn detect(
                 // The flag, never the command line. Naming the whole thing in
                 // an evidence trail would put back exactly what `flag_value`
                 // exists to keep out.
-                probe: format!("command line flag {flag}"),
+                probe: said,
                 recent: Vec::new(),
             });
         }
@@ -584,11 +714,13 @@ pub fn extract(kind: SourceKind, text: &str, key: &str) -> Option<String> {
         // exhaustively is what stops a future source kind quietly falling
         // through to a reader that was written for something else.
         SourceKind::Argv => None,
-        SourceKind::Json => serde_json::from_str::<serde_json::Value>(text)
-            .ok()?
-            .get(key)?
-            .as_str()
-            .map(str::to_owned),
+        SourceKind::Json => {
+            let root = serde_json::from_str::<serde_json::Value>(text).ok()?;
+            key.split('.')
+                .try_fold(&root, |value, segment| value.get(segment))?
+                .as_str()
+                .map(str::to_owned)
+        }
         SourceKind::Jsonl => {
             // The last line naming the key wins: a transcript is append-only
             // and the newest record is the current answer.
@@ -673,6 +805,161 @@ fn find_key(value: &serde_json::Value, key: &str) -> Option<String> {
         .values()
         .find_map(|child| child.get(key).and_then(serde_json::Value::as_str))
         .map(str::to_owned)
+}
+
+/// The token after a subcommand, as in `vllm serve Qwen/Qwen3-8B`.
+///
+/// Same shape as [`flag_value`]: one token or nothing. A flag in that place
+/// means the model was given some other way, and is not taken for one.
+#[must_use]
+pub fn subcommand_value(pid: u32, word: &str) -> Option<String> {
+    if word.is_empty() || word.starts_with('-') {
+        return None;
+    }
+    let tokens = command_tokens(pid)?;
+    let at = tokens.iter().position(|token| token == word)?;
+    tokens
+        .get(at + 1)
+        .filter(|next| !next.starts_with('-'))
+        .map(|next| next.trim().to_owned())
+}
+
+/// A model name from a command-line value that may be a file path.
+///
+/// A runtime is often given a file rather than a name, and the path carries
+/// the account's home directory into a report. So a path never leaves here:
+/// an Ollama blob becomes the name Ollama pulled it under, and any other file
+/// becomes its own name without the `.gguf`. Names and Hugging Face ids, such
+/// as `unsloth/Qwen3-8B-GGUF`, pass through unchanged.
+#[must_use]
+pub fn model_from_argument(value: &str) -> Option<String> {
+    let value = value.trim();
+    let is_path = value.starts_with('/')
+        || value.starts_with('~')
+        || value.starts_with("./")
+        || value.starts_with("../")
+        || value.contains('\\')
+        || value.get(1..3) == Some(":\\");
+    if !is_path {
+        return (!value.is_empty()).then(|| value.to_owned());
+    }
+    let path = Path::new(value);
+    let file = path.file_name()?.to_str()?;
+    if let Some(name) = ollama_blob_name(path) {
+        return Some(name);
+    }
+    // An unresolved blob is a digest, not a name, and is not offered as one.
+    if file.starts_with("sha256-") {
+        return None;
+    }
+    let file = file.rsplit('\\').next().unwrap_or(file);
+    let stem = file
+        .strip_suffix(".gguf")
+        .or_else(|| file.strip_suffix(".GGUF"))
+        .unwrap_or(file);
+    (!stem.is_empty()).then(|| stem.to_owned())
+}
+
+/// Most manifest files read to name one blob.
+const MAX_MANIFESTS: usize = 2048;
+
+/// The name Ollama pulled a model blob under, such as `qwen3:8b`.
+///
+/// Ollama gives its runner the weights as `<models>/blobs/sha256-<hex>`, and
+/// the name lives only in `<models>/manifests/<registry>/<namespace>/<model>/<tag>`,
+/// a small JSON file naming the blob as a layer. Exactly four levels are read
+/// under that directory, each file bounded, so a crafted path on a command
+/// line can make this read a few small files and no more.
+#[must_use]
+pub fn ollama_blob_name(blob: &Path) -> Option<String> {
+    let file = blob.file_name()?.to_str()?;
+    let hex = file.strip_prefix("sha256-")?;
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let blobs = blob.parent()?;
+    if blobs.file_name()? != "blobs" {
+        return None;
+    }
+    let digest = format!("sha256:{hex}");
+    let manifests = blobs.parent()?.join("manifests");
+    let mut read = 0usize;
+    for registry in sorted_dirs(&manifests) {
+        for namespace in sorted_dirs(&registry) {
+            for model in sorted_dirs(&namespace) {
+                for tag in sorted_files(&model) {
+                    read += 1;
+                    if read > MAX_MANIFESTS {
+                        return None;
+                    }
+                    if names_blob(&tag, &digest) {
+                        return ollama_name(&registry, &namespace, &model, &tag);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn names_blob(manifest: &Path, digest: &str) -> bool {
+    let Some(text) = read_bounded(manifest, SourceKind::Json) else {
+        return false;
+    };
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return false;
+    };
+    value
+        .get("layers")
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|layers| {
+            layers.iter().any(|layer| {
+                layer.get("mediaType").and_then(serde_json::Value::as_str)
+                    == Some("application/vnd.ollama.image.model")
+                    && layer.get("digest").and_then(serde_json::Value::as_str) == Some(digest)
+            })
+        })
+}
+
+/// `qwen3:8b` for the default library, `ns/model:tag` for a user's model on
+/// the default registry, and the registry in front for any other, which is
+/// how Ollama itself prints `hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M`.
+fn ollama_name(registry: &Path, namespace: &Path, model: &Path, tag: &Path) -> Option<String> {
+    let part = |p: &Path| p.file_name()?.to_str().map(str::to_owned);
+    let (registry, namespace, model, tag) =
+        (part(registry)?, part(namespace)?, part(model)?, part(tag)?);
+    Some(match (registry.as_str(), namespace.as_str()) {
+        ("registry.ollama.ai", "library") => format!("{model}:{tag}"),
+        ("registry.ollama.ai", _) => format!("{namespace}/{model}:{tag}"),
+        _ => format!("{registry}/{namespace}/{model}:{tag}"),
+    })
+}
+
+fn sorted_dirs(dir: &Path) -> Vec<PathBuf> {
+    sorted_entries(dir, true)
+}
+
+fn sorted_files(dir: &Path) -> Vec<PathBuf> {
+    sorted_entries(dir, false)
+}
+
+/// One directory's entries of one kind, never following a link, bounded.
+fn sorted_entries(dir: &Path, dirs: bool) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut out: Vec<PathBuf> = entries
+        .take(MAX_MANIFESTS)
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_type()
+                .is_ok_and(|kind| if dirs { kind.is_dir() } else { kind.is_file() })
+        })
+        .map(|entry| entry.path())
+        .collect();
+    out.sort();
+    out
 }
 
 /// The value of one named flag on a process's command line.

@@ -203,6 +203,10 @@ pub fn redaction_gate(fact: &Fact) -> Result<(), ProduceError> {
             bounded("claim.provider", provider)?;
             bounded("claim.model", model)?;
         }
+        Claim::ModelRoute { model, via, .. } => {
+            bounded("claim.model", model)?;
+            bounded("claim.via", via)?;
+        }
         Claim::InvokesAgent { via, .. } => bounded("claim.via", via)?,
         Claim::SubjectNotEvaluated { reason, .. } => bounded("claim.reason", reason)?,
         Claim::ActionTaken { action, .. } => bounded("claim.action", action)?,

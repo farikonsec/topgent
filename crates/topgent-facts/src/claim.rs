@@ -13,6 +13,7 @@ use crate::scalar::Direction;
 use crate::scalar::MatchBasis;
 use crate::scalar::Protocol;
 use crate::scalar::Reachability;
+use crate::scalar::Route;
 use crate::scalar::UnixMillis;
 
 /// What is asserted about a subject.
@@ -235,6 +236,20 @@ pub enum Claim {
         /// Model identifier as reported.
         model: String,
     },
+    /// How the subject reaches the model it uses now.
+    ///
+    /// Emitted only when the route can be told: a runtime family serves its
+    /// own models, a gateway names itself in the model string, and a maker's
+    /// own agent talking to that maker's model goes direct. Anything else
+    /// stays unstated rather than guessed.
+    ModelRoute {
+        /// Model identifier, as in the matching `ModelInUse`.
+        model: String,
+        /// Local, gateway or direct.
+        route: Route,
+        /// What serves it: the runtime, the gateway or the maker.
+        via: String,
+    },
     /// The subject declares a connector it may call.
     ConnectorDeclared {
         /// Connector name.
@@ -294,6 +309,7 @@ impl Claim {
             Self::EditorExtensionActive { .. } => "editor_extension_active",
             Self::ModelInUse { .. } => "model_in_use",
             Self::ModelSeen { .. } => "model_seen",
+            Self::ModelRoute { .. } => "model_route",
             Self::ConnectorDeclared { .. } => "connector_declared",
             Self::InvokesAgent { .. } => "invokes_agent",
             Self::SubjectNotEvaluated { .. } => "subject_not_evaluated",

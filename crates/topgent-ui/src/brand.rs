@@ -133,7 +133,7 @@ enum Mark {
 }
 
 /// `key → (background, foreground, mark)`.
-const BRANDS: [(&str, u32, u32, Mark); 30] = [
+const BRANDS: [(&str, u32, u32, Mark); 42] = [
     ("claude", 0xD9_7757, 0xFF_FFFF, Mark::Spark),
     ("openai", 0x0F_0F0F, 0xFF_FFFF, Mark::Knot),
     ("gemini", 0xEE_F2FF, 0x4E_6CF5, Mark::Star),
@@ -164,10 +164,22 @@ const BRANDS: [(&str, u32, u32, Mark); 30] = [
     ("digitalocean", 0x00_80FF, 0xFF_FFFF, Mark::Letters("DO")),
     ("vercel", 0x0F_0F0F, 0xFF_FFFF, Mark::Triangle),
     ("contabo", 0x1F_3A68, 0xFF_FFFF, Mark::Letters("C")),
+    ("hermes", 0x1A_1A1A, 0xFF_FFFF, Mark::Letters("H")),
+    ("openclaw", 0xB9_1C1C, 0xFF_FFFF, Mark::Letters("OC")),
+    ("pi", 0x11_1827, 0xFF_FFFF, Mark::Letters("Pi")),
+    ("atomicchat", 0x0F_172A, 0xFF_FFFF, Mark::Letters("A")),
+    ("jan", 0x25_63EB, 0xFF_FFFF, Mark::Letters("J")),
+    ("localai", 0x7C_3AED, 0xFF_FFFF, Mark::Letters("LA")),
+    ("lemonade", 0xFA_CC15, 0x1F_2937, Mark::Letters("Le")),
+    ("vllm", 0x1E_40AF, 0xFF_FFFF, Mark::Letters("V")),
+    ("sglang", 0x0E_7490, 0xFF_FFFF, Mark::Letters("SG")),
+    ("openwebui", 0x0F_0F0F, 0xFF_FFFF, Mark::Letters("OW")),
+    ("koboldcpp", 0x92_400E, 0xFF_FFFF, Mark::Letters("K")),
+    ("mlx", 0x37_4151, 0xFF_FFFF, Mark::Letters("MX")),
 ];
 
 /// Agent family → brand key.
-const FAMILY_BRAND: [(&str, &str); 27] = [
+const FAMILY_BRAND: [(&str, &str); 39] = [
     ("claude-code", "claude"),
     ("claude-desktop", "claude"),
     ("codex-cli", "openai"),
@@ -195,6 +207,18 @@ const FAMILY_BRAND: [(&str, &str); 27] = [
     ("lm-studio", "lmstudio"),
     ("codex", "openai"),
     ("copilot-cli", "github"),
+    ("hermes-agent", "hermes"),
+    ("openclaw", "openclaw"),
+    ("pi", "pi"),
+    ("atomic-chat", "atomicchat"),
+    ("jan", "jan"),
+    ("local-ai", "localai"),
+    ("lemonade", "lemonade"),
+    ("vllm", "vllm"),
+    ("sglang", "sglang"),
+    ("open-webui", "openwebui"),
+    ("koboldcpp", "koboldcpp"),
+    ("mlx-lm", "mlx"),
 ];
 
 /// Company name (as [`owner_name`] spells it) → brand key.

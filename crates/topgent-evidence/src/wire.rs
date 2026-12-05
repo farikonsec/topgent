@@ -8,7 +8,7 @@
 
 use topgent_facts::{
     Access, ByteCounters, Claim, Confidence, ConnectionOutcome, Direction, DnsOutcome, Fact,
-    MatchBasis, Protocol, Provenance, Reachability, Subject, UnixMillis,
+    MatchBasis, Protocol, Provenance, Reachability, Route, Subject, UnixMillis,
 };
 
 use crate::canonical::{Canonical, Encode};
@@ -36,6 +36,16 @@ impl Encode for Direction {
             Self::Outbound => "outbound",
             Self::Listening => "listening",
             Self::Inbound => "inbound",
+        });
+    }
+}
+
+impl Encode for Route {
+    fn encode(&self, into: &mut Canonical) {
+        into.text(match self {
+            Self::Local => "local",
+            Self::Gateway => "gateway",
+            Self::Direct => "direct",
         });
     }
 }
@@ -285,6 +295,11 @@ impl Encode for Claim {
                 into.text(provider);
                 into.text(model);
             }
+            Self::ModelRoute { model, route, via } => {
+                into.text(model);
+                route.encode(into);
+                into.text(via);
+            }
             Self::ConnectorDeclared { name, access } => {
                 into.text(name);
                 access.encode(into);
@@ -332,6 +347,19 @@ impl Decode for Direction {
                 ("outbound", Self::Outbound),
                 ("listening", Self::Listening),
                 ("inbound", Self::Inbound),
+            ],
+        )
+    }
+}
+
+impl Decode for Route {
+    fn decode(from: &mut Reader<'_>) -> Result<Self, DecodeError> {
+        from.variant(
+            "route",
+            &[
+                ("local", Self::Local),
+                ("gateway", Self::Gateway),
+                ("direct", Self::Direct),
             ],
         )
     }
@@ -547,6 +575,11 @@ impl Decode for Claim {
             "model_seen" => Ok(Self::ModelSeen {
                 provider: from.string()?,
                 model: from.string()?,
+            }),
+            "model_route" => Ok(Self::ModelRoute {
+                model: from.string()?,
+                route: Route::decode(from)?,
+                via: from.string()?,
             }),
             "connector_declared" => Ok(Self::ConnectorDeclared {
                 name: from.string()?,

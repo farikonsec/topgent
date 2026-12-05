@@ -4,6 +4,17 @@ Notable changes per release. Format follows [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-05
+
+### Added
+- Agents: Hermes Agent, OpenClaw and Pi. Hermes and Pi report their model from their own settings file.
+- Local model runtimes: Atomic Chat, Jan, LocalAI, Lemonade, vLLM, SGLang, Open WebUI, KoboldCpp and MLX LM. Ollama, vLLM, SGLang, LocalAI, Open WebUI and Atomic Chat verified on Linux ARM64; Jan, Lemonade, KoboldCpp and MLX LM are defined but not yet verified.
+- Model makers: 56, up from 24, including Amazon Ergo, OpenEuroLLM Prelude, EuroLLM, Apertus, Meta's Muse, Tencent Hunyuan, ByteDance Seed, StepFun, Sakana, AllenAI OLMo, TII Falcon and BigCode StarCoder.
+- Model route: each agent's model now says how it is served: `local` (a runtime on this host, such as Ollama or vLLM), `gateway` (OpenRouter, Bedrock, Vertex and others) or `direct` (a maker's own agent using that maker's model). The same Qwen model reads differently through Ollama, OpenRouter and Qwen Code. Read from the model string and the agent family; a route that cannot be told is left out. New fact `ModelRoute`; the report carries `model_route`, and the agent detail shows it beside the model.
+- Models loaded by local runtimes: Ollama (its runner is given a blob, which is named from Ollama's own manifests, such as `qwen2.5:3b-instruct`), vLLM (`vllm serve <model>`), SGLang (`--model-path`), llama.cpp (`--model`), KoboldCpp and MLX LM. A model file on a command line is reported by its file name, never its path. Verified with Ollama on macOS and Linux ARM64, and vLLM and SGLang on Linux ARM64.
+- OpenClaw reports its default model from `~/.openclaw/openclaw.json`. A JSON source can now read a nested key such as `agents.defaults.model.primary`.
+- `SUPPORTED.md` lists every agent, runtime, model maker and route Topgent recognises, generated from its data files by `scripts/supported.py`.
+
 ## [0.7.0] - 2026-11-30
 
 ### Added

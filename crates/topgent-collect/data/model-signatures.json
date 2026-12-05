@@ -186,8 +186,533 @@
       "match": "prefix",
       "value": "reka",
       "provider": "reka"
+    },
+    {
+      "match": "prefix",
+      "value": "muse",
+      "provider": "meta"
+    },
+    {
+      "match": "prefix",
+      "value": "codellama",
+      "provider": "meta"
+    },
+    {
+      "match": "prefix",
+      "value": "tinyllama",
+      "provider": "meta"
+    },
+    {
+      "match": "prefix",
+      "value": "hunyuan",
+      "provider": "tencent"
+    },
+    {
+      "match": "prefix",
+      "value": "hy-",
+      "provider": "tencent"
+    },
+    {
+      "match": "prefix",
+      "value": "hy3",
+      "provider": "tencent"
+    },
+    {
+      "match": "prefix",
+      "value": "hy4",
+      "provider": "tencent"
+    },
+    {
+      "match": "prefix",
+      "value": "seed-",
+      "provider": "bytedance"
+    },
+    {
+      "match": "prefix",
+      "value": "doubao",
+      "provider": "bytedance"
+    },
+    {
+      "match": "prefix",
+      "value": "ui-tars",
+      "provider": "bytedance"
+    },
+    {
+      "match": "prefix",
+      "value": "step-",
+      "provider": "stepfun"
+    },
+    {
+      "match": "prefix",
+      "value": "aion-",
+      "provider": "aion-labs"
+    },
+    {
+      "match": "prefix",
+      "value": "ling-",
+      "provider": "inclusionai"
+    },
+    {
+      "match": "prefix",
+      "value": "ring-",
+      "provider": "inclusionai"
+    },
+    {
+      "match": "prefix",
+      "value": "morph-v",
+      "provider": "morph"
+    },
+    {
+      "match": "prefix",
+      "value": "fugu",
+      "provider": "sakana"
+    },
+    {
+      "match": "prefix",
+      "value": "sakana",
+      "provider": "sakana"
+    },
+    {
+      "match": "prefix",
+      "value": "lyria",
+      "provider": "google"
+    },
+    {
+      "match": "prefix",
+      "value": "codegemma",
+      "provider": "google"
+    },
+    {
+      "match": "prefix",
+      "value": "codeqwen",
+      "provider": "alibaba"
+    },
+    {
+      "match": "prefix",
+      "value": "qwq",
+      "provider": "alibaba"
+    },
+    {
+      "match": "prefix",
+      "value": "palmyra",
+      "provider": "writer"
+    },
+    {
+      "match": "prefix",
+      "value": "relace",
+      "provider": "relace"
+    },
+    {
+      "match": "prefix",
+      "value": "perceptron",
+      "provider": "perceptron"
+    },
+    {
+      "match": "prefix",
+      "value": "schematron",
+      "provider": "inference-net"
+    },
+    {
+      "match": "prefix",
+      "value": "dolphin",
+      "provider": "cognitivecomputations"
+    },
+    {
+      "match": "prefix",
+      "value": "mythomax",
+      "provider": "gryphe"
+    },
+    {
+      "match": "prefix",
+      "value": "cydonia",
+      "provider": "thedrummer"
+    },
+    {
+      "match": "prefix",
+      "value": "skyfall",
+      "provider": "thedrummer"
+    },
+    {
+      "match": "prefix",
+      "value": "unslopnemo",
+      "provider": "thedrummer"
+    },
+    {
+      "match": "prefix",
+      "value": "ternary-bonsai",
+      "provider": "prism-ml"
+    },
+    {
+      "match": "prefix",
+      "value": "daisyrose",
+      "provider": "radixark"
+    },
+    {
+      "match": "prefix",
+      "value": "smollm",
+      "provider": "huggingface"
+    },
+    {
+      "match": "prefix",
+      "value": "olmo",
+      "provider": "allenai"
+    },
+    {
+      "match": "prefix",
+      "value": "tulu",
+      "provider": "allenai"
+    },
+    {
+      "match": "prefix",
+      "value": "falcon",
+      "provider": "tii"
+    },
+    {
+      "match": "prefix",
+      "value": "starcoder",
+      "provider": "bigcode"
+    },
+    {
+      "match": "prefix",
+      "value": "yi-",
+      "provider": "01-ai"
+    },
+    {
+      "match": "prefix",
+      "value": "internlm",
+      "provider": "shanghai-ai-lab"
+    },
+    {
+      "match": "prefix",
+      "value": "exaone",
+      "provider": "lg"
+    },
+    {
+      "match": "prefix",
+      "value": "aya",
+      "provider": "cohere"
+    },
+    {
+      "match": "prefix",
+      "value": "c4ai",
+      "provider": "cohere"
+    },
+    {
+      "match": "prefix",
+      "value": "jamba",
+      "provider": "ai21"
+    },
+    {
+      "match": "prefix",
+      "value": "wizardlm",
+      "provider": "microsoft"
+    },
+    {
+      "match": "prefix",
+      "value": "orca",
+      "provider": "microsoft"
+    },
+    {
+      "match": "prefix",
+      "value": "dbrx",
+      "provider": "databricks"
+    },
+    {
+      "match": "prefix",
+      "value": "snowflake-arctic",
+      "provider": "snowflake"
+    },
+    {
+      "match": "prefix",
+      "value": "nomic-embed",
+      "provider": "nomic"
+    },
+    {
+      "match": "prefix",
+      "value": "mxbai",
+      "provider": "mixedbread"
+    },
+    {
+      "match": "prefix",
+      "value": "bge-",
+      "provider": "baai"
+    },
+    {
+      "match": "prefix",
+      "value": "ergo",
+      "provider": "amazon"
+    },
+    {
+      "match": "prefix",
+      "value": "prelude",
+      "provider": "openeurollm"
+    },
+    {
+      "match": "prefix",
+      "value": "eurollm",
+      "provider": "utter-project"
+    },
+    {
+      "match": "prefix",
+      "value": "apertus",
+      "provider": "swiss-ai"
     }
   ],
+  "routes": {
+    "gateways": [
+      {
+        "match": "segment",
+        "value": "openrouter",
+        "via": "openrouter"
+      },
+      {
+        "match": "segment",
+        "value": "bedrock",
+        "via": "bedrock"
+      },
+      {
+        "match": "segment",
+        "value": "vertex_ai",
+        "via": "vertex"
+      },
+      {
+        "match": "segment",
+        "value": "vertex",
+        "via": "vertex"
+      },
+      {
+        "match": "segment",
+        "value": "azure",
+        "via": "azure"
+      },
+      {
+        "match": "segment",
+        "value": "azure_ai",
+        "via": "azure"
+      },
+      {
+        "match": "segment",
+        "value": "together_ai",
+        "via": "together"
+      },
+      {
+        "match": "segment",
+        "value": "together",
+        "via": "together"
+      },
+      {
+        "match": "segment",
+        "value": "groq",
+        "via": "groq"
+      },
+      {
+        "match": "segment",
+        "value": "fireworks_ai",
+        "via": "fireworks"
+      },
+      {
+        "match": "segment",
+        "value": "fireworks",
+        "via": "fireworks"
+      },
+      {
+        "match": "segment",
+        "value": "deepinfra",
+        "via": "deepinfra"
+      },
+      {
+        "match": "segment",
+        "value": "cerebras",
+        "via": "cerebras"
+      },
+      {
+        "match": "segment",
+        "value": "sambanova",
+        "via": "sambanova"
+      },
+      {
+        "match": "segment",
+        "value": "novita",
+        "via": "novita"
+      },
+      {
+        "match": "segment",
+        "value": "nebius",
+        "via": "nebius"
+      },
+      {
+        "match": "segment",
+        "value": "hyperbolic",
+        "via": "hyperbolic"
+      },
+      {
+        "match": "segment",
+        "value": "replicate",
+        "via": "replicate"
+      },
+      {
+        "match": "segment",
+        "value": "huggingface",
+        "via": "huggingface"
+      },
+      {
+        "match": "segment",
+        "value": "github_copilot",
+        "via": "github-copilot"
+      },
+      {
+        "match": "segment",
+        "value": "litellm_proxy",
+        "via": "litellm"
+      },
+      {
+        "match": "segment",
+        "value": "vercel_ai_gateway",
+        "via": "vercel"
+      },
+      {
+        "match": "segment",
+        "value": "cloudflare",
+        "via": "cloudflare"
+      },
+      {
+        "match": "prefix",
+        "value": "anthropic.",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "us.anthropic.",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "eu.anthropic.",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "apac.anthropic.",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "global.anthropic.",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "amazon.",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "us.amazon.",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "meta.llama",
+        "via": "bedrock"
+      },
+      {
+        "match": "prefix",
+        "value": "us.meta.",
+        "via": "bedrock"
+      }
+    ],
+    "local": [
+      {
+        "match": "segment",
+        "value": "ollama",
+        "via": "ollama"
+      },
+      {
+        "match": "segment",
+        "value": "ollama_chat",
+        "via": "ollama"
+      },
+      {
+        "match": "segment",
+        "value": "lm_studio",
+        "via": "lm-studio"
+      },
+      {
+        "match": "segment",
+        "value": "lmstudio",
+        "via": "lm-studio"
+      },
+      {
+        "match": "segment",
+        "value": "hf.co",
+        "via": "ollama"
+      },
+      {
+        "match": "segment",
+        "value": "llamacpp",
+        "via": "llama-cpp"
+      },
+      {
+        "match": "segment",
+        "value": "llama_cpp",
+        "via": "llama-cpp"
+      },
+      {
+        "match": "segment",
+        "value": "vllm",
+        "via": "vllm"
+      },
+      {
+        "match": "segment",
+        "value": "sglang",
+        "via": "sglang"
+      },
+      {
+        "match": "segment",
+        "value": "localai",
+        "via": "local-ai"
+      },
+      {
+        "match": "segment",
+        "value": "jan",
+        "via": "jan"
+      }
+    ],
+    "first_party": [
+      {
+        "family": "claude-code",
+        "maker": "anthropic"
+      },
+      {
+        "family": "claude-desktop",
+        "maker": "anthropic"
+      },
+      {
+        "family": "codex-cli",
+        "maker": "openai"
+      },
+      {
+        "family": "chatgpt-desktop",
+        "maker": "openai"
+      },
+      {
+        "family": "chatgpt-vscode",
+        "maker": "openai"
+      },
+      {
+        "family": "gemini-cli",
+        "maker": "google"
+      },
+      {
+        "family": "qwen-code",
+        "maker": "alibaba"
+      },
+      {
+        "family": "kimi-code",
+        "maker": "moonshot"
+      }
+    ]
+  },
   "families": [
     {
       "family": "claude-code",
@@ -325,7 +850,14 @@
     {
       "family": "ollama",
       "default_provider": "",
-      "sources": []
+      "sources": [
+        {
+          "kind": "argv",
+          "flag": "--model",
+          "certainty": "observed",
+          "note": "Older Ollama runs its own `ollama runner --model <blob>`. The blob path is turned into the name it was pulled under, from Ollama's manifests; the path itself is never reported."
+        }
+      ]
     },
     {
       "family": "zcode",
@@ -378,13 +910,25 @@
           "kind": "argv",
           "flag": "--hf-repo",
           "certainty": "observed",
-          "note": "The Hugging Face repository the server pulled. The -m flag is not read: it is a file path under the user's home, not a model name."
+          "note": "The Hugging Face repository the server pulled."
         },
         {
           "kind": "argv",
           "flag": "-hf",
           "certainty": "observed",
           "note": "Short form of --hf-repo."
+        },
+        {
+          "kind": "argv",
+          "flag": "--model",
+          "certainty": "observed",
+          "note": "A file path. Ollama's bundled llama-server is given its blob, which is named from Ollama's manifests; any other file is reported by its file name without .gguf. The path, which names the account's home, is never reported."
+        },
+        {
+          "kind": "argv",
+          "flag": "-m",
+          "certainty": "observed",
+          "note": "Short form of --model."
         }
       ]
     },
@@ -405,6 +949,98 @@
           "key": "model=",
           "certainty": "observed",
           "note": "The same log after SQLite has checkpointed the write-ahead log into the main file."
+        }
+      ]
+    },
+    {
+      "family": "hermes-agent",
+      "default_provider": "",
+      "sources": [
+        {
+          "kind": "keyvalue",
+          "path": ".hermes/config.yaml",
+          "key": "default",
+          "certainty": "declared",
+          "note": "Hermes keeps its model as `default:` under the `model:` section, often a gateway id such as anthropic/claude-opus-4.6 routed through OpenRouter. The first `default:` line in the file is that one."
+        }
+      ]
+    },
+    {
+      "family": "pi",
+      "default_provider": "",
+      "sources": [
+        {
+          "kind": "json",
+          "path": ".pi/agent/settings.json",
+          "key": "defaultModel",
+          "certainty": "declared",
+          "note": "Pi rewrites its process title, so its command line holds nothing to read. The settings file is the only stated model."
+        }
+      ]
+    },
+    {
+      "family": "vllm",
+      "default_provider": "",
+      "sources": [
+        {
+          "kind": "argv",
+          "subcommand": "serve",
+          "certainty": "observed",
+          "note": "vllm serve <model>, the documented form."
+        },
+        {
+          "kind": "argv",
+          "flag": "--model",
+          "certainty": "observed",
+          "note": "The older entry point, python -m vllm.entrypoints.openai.api_server --model <model>."
+        }
+      ]
+    },
+    {
+      "family": "sglang",
+      "default_provider": "",
+      "sources": [
+        {
+          "kind": "argv",
+          "flag": "--model-path",
+          "certainty": "observed",
+          "note": "python -m sglang.launch_server --model-path <model>."
+        }
+      ]
+    },
+    {
+      "family": "koboldcpp",
+      "default_provider": "",
+      "sources": [
+        {
+          "kind": "argv",
+          "flag": "--model",
+          "certainty": "observed"
+        }
+      ]
+    },
+    {
+      "family": "mlx-lm",
+      "default_provider": "",
+      "sources": [
+        {
+          "kind": "argv",
+          "flag": "--model",
+          "certainty": "observed",
+          "note": "mlx_lm.server --model <model>, a Hugging Face id or a local directory."
+        }
+      ]
+    },
+    {
+      "family": "openclaw",
+      "default_provider": "",
+      "sources": [
+        {
+          "kind": "json",
+          "path": ".openclaw/openclaw.json",
+          "key": "agents.defaults.model.primary",
+          "certainty": "declared",
+          "note": "The default model for every OpenClaw agent, as provider/model. Nested four objects down; a config written as JSON5 with comments is not read."
         }
       ]
     }

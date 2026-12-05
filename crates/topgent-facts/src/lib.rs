@@ -48,7 +48,7 @@ pub use claim::Claim;
 pub use fact::{Fact, Provenance};
 pub use network::{ByteCounters, ConnectionOutcome, DnsOutcome};
 pub use scalar::{
-    Access, Confidence, Direction, MatchBasis, Protocol, Reachability, Tri, UnixMillis,
+    Access, Confidence, Direction, MatchBasis, Protocol, Reachability, Route, Tri, UnixMillis,
 };
 pub use subject::Subject;
 pub use version::{FactError, SCHEMA_VERSION, SchemaVersion};

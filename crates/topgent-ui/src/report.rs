@@ -344,6 +344,9 @@ pub struct Agent {
     /// Where the model was read and how much was read to find it. Absent in
     /// reports from builds before S3, which said nothing about it.
     pub model_evidence: Option<ModelEvidence>,
+    /// Where the model is served. Absent when the route could not be told,
+    /// and in reports from builds that did not tell it.
+    pub model_route: Option<ModelRoute>,
     /// Why identity is what it is: which facts the system gave up, and which
     /// it refused. A refused executable path means the process has not been
     /// ruled out as an agent, only that it was never examined.
@@ -660,10 +663,24 @@ impl Agent {
     pub fn model_line(&self) -> String {
         match (&self.model, &self.model_evidence) {
             (Some(model), Some(evidence)) if !evidence.certainty.is_empty() => {
-                format!("{model} · {}", evidence.certainty)
+                format!("{model} · {}{}", evidence.certainty, self.route_suffix())
             }
-            (Some(model), _) => model.clone(),
+            (Some(model), _) => format!("{model}{}", self.route_suffix()),
             (None, _) => "no model named in its own files".to_owned(),
+        }
+    }
+
+    /// ` · local, ollama`, ` · via openrouter` or ` · direct to anthropic`,
+    /// or nothing when the report told no route.
+    fn route_suffix(&self) -> String {
+        let Some(route) = &self.model_route else {
+            return String::new();
+        };
+        match route.route.as_str() {
+            "local" => format!(" · local, {}", route.via),
+            "gateway" => format!(" · via {}", route.via),
+            "direct" => format!(" · direct to {}", route.via),
+            _ => String::new(),
         }
     }
 
@@ -1319,6 +1336,18 @@ pub struct ContextRecord {
     /// Whether it matched a live process exactly.
     #[serde(deserialize_with = "nullable")]
     pub matched: bool,
+}
+
+/// How an agent's model is served.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ModelRoute {
+    /// `local`, `gateway` or `direct`.
+    #[serde(deserialize_with = "nullable")]
+    pub route: String,
+    /// The runtime, gateway or maker that serves it.
+    #[serde(deserialize_with = "nullable")]
+    pub via: String,
 }
 
 /// The evidence behind an agent's model.

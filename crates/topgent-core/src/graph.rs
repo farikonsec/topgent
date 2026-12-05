@@ -8,8 +8,8 @@
 
 use std::collections::BTreeMap;
 use topgent_facts::{
-    Access, ByteCounters, Claim, Confidence, Direction, Fact, Protocol, Reachability, Subject, Tri,
-    UnixMillis,
+    Access, ByteCounters, Claim, Confidence, Direction, Fact, Protocol, Reachability, Route,
+    Subject, Tri, UnixMillis,
 };
 
 /// Stable identity of one agent.
@@ -274,6 +274,9 @@ pub struct Agent {
     pub model_source: Option<ModelSource>,
     /// Other models it used recently, sorted. Never includes `model`.
     pub models_seen: Vec<(String, String)>,
+    /// How `model` reaches the agent and what serves it, when that could be
+    /// told. Dropped if it names a model other than `model`.
+    pub model_route: Option<(Route, String)>,
     /// Parent process, when observed.
     pub parent_pid: Option<u32>,
     /// Descendant processes, sorted by depth then pid.
@@ -561,6 +564,7 @@ struct Builder {
     model: Option<(String, String)>,
     model_source: Option<ModelSource>,
     models_seen: std::collections::BTreeSet<(String, String)>,
+    model_route: Option<(String, Route, String)>,
     parent_pid: Option<u32>,
     connectors: BTreeMap<String, Access>,
     endpoints: BTreeMap<(Protocol, String, u16, u8), EndpointFacts>,
@@ -953,6 +957,9 @@ fn apply(b: &mut Builder, fact: &Fact, home: Option<&str>) {
         Claim::ModelSeen { provider, model } => {
             b.models_seen.insert((provider.clone(), model.clone()));
         }
+        Claim::ModelRoute { model, route, via } => {
+            b.model_route = Some((model.clone(), *route, via.clone()));
+        }
         Claim::ModelInUse { provider, model } => {
             b.model = Some((provider.clone(), model.clone()));
             b.model_source = Some(ModelSource {
@@ -1110,6 +1117,10 @@ fn finish(id: AgentId, b: Builder) -> Agent {
             .into_iter()
             .filter(|seen| b.model.as_ref() != Some(seen))
             .collect(),
+        model_route: b
+            .model_route
+            .filter(|(model, _, _)| b.model.as_ref().is_some_and(|(_, m)| m == model))
+            .map(|(_, route, via)| (route, via)),
         model: b.model,
         model_source: b.model_source,
         parent_pid: b.parent_pid,
