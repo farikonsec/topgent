@@ -4,6 +4,17 @@ Notable changes per release. Format follows [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+### Security
+- `etherparse` 0.21.2, which decodes captured packets: fixes uninitialized or stale bytes in ARP reads and IP fragment reassembly (RUSTSEC-2026-0720, RUSTSEC-2026-0721).
+- `zbus` 5.19.2 and `zvariant` 5.15.2, used by the Linux desktop application to read the colour scheme: a D-Bus message can no longer exhaust memory, drop the connection or cause a panic (RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741).
+- `rustix` 1.1.7, `smallvec` 1.16.7, `kamadak-exif` 0.6.2, `block-buffer` 0.12.3, `bumpalo` 3.20.4 and `curve25519-dalek` 5.1.1.
+- Fuzzing dependencies: `tokio` 1.55.1 (RUSTSEC-2026-0386), and `curve25519-dalek` (RUSTSEC-2026-0620) and `rustix` (RUSTSEC-2026-0486) as above.
+
+### Known
+- `lru` 0.16, `rustix` 0.38 and `bit-vec` 0.8 arrive through the interface toolkit, which has no release that moves them. `smallvec` has two low-severity notices fixed only in 2.0, in optional features this build does not enable.
+
 ## [0.8.0] - 2026-12-05
 
 ### Added
